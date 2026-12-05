@@ -1,0 +1,76 @@
+---
+import { content, num, metricDigits, type Lang, type Metric } from '../lib/content';
+
+interface Props { lang: Lang; metrics: Metric[]; compact?: boolean }
+const { lang, metrics, compact = false } = Astro.props;
+const c = content(lang);
+
+const unit = (m: Metric) => (m.unit ? (m.unit.startsWith('k') ? m.unit : ` ${m.unit}`) : '');
+const delta = (m: Metric) => {
+  const d = ((m.after - m.before) / m.before) * 100;
+  if (d > 200) return `${num(lang, Math.round(m.after / m.before), 0)}×`;
+  const sign = d > 0 ? '+' : '−';
+  return `${sign}${num(lang, Math.abs(Math.round(d)), 0)}${lang === 'es' ? ' %' : '%'}`;
+};
+---
+
+<div class:list={['metrics', { 'metrics--compact': compact }]} data-metrics>
+  {metrics.map((m) => {
+    const max = Math.max(m.before, m.after);
+    const d = metricDigits(m);
+    return (
+      <div class="metric">
+        <div class="metric__head">
+          <span class="metric__label">{m.label}</span>
+          <span class="metric__delta mono">{delta(m)}</span>
+        </div>
+        <div class="metric__rows">
+          <span class="metric__key">{c.ui.before}</span>
+          <span class="metric__track"><span class="metric__bar metric__bar--before" style={`--w:${(m.before / max) * 100}%`}></span></span>
+          <span class="metric__val mono">{num(lang, m.before, d)}{unit(m)}</span>
+          <span class="metric__key">{c.ui.after}</span>
+          <span class="metric__track"><span class="metric__bar metric__bar--after" style={`--w:${(m.after / max) * 100}%`}></span></span>
+          <span class="metric__val metric__val--after mono">{num(lang, m.after, d)}{unit(m)}</span>
+        </div>
+        {m.note && !compact && <p class="metric__note">{m.note}</p>}
+      </div>
+    );
+  })}
+</div>
+
+<script>
+  // Bars grow once when they scroll into view. Without JS or with reduced motion they are drawn at full width.
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.querySelectorAll<HTMLElement>('[data-metrics]').forEach((el) => {
+    if (reduce) return;
+    el.classList.add('is-waiting');
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) {
+        io.disconnect();
+        requestAnimationFrame(() => el.classList.remove('is-waiting'));
+      }
+    }, { threshold: 0.4 });
+    io.observe(el);
+  });
+</script>
+
+<style>
+  .metrics { display: grid; gap: 1.5rem; }
+  .metrics--compact { gap: 1rem; }
+  .metric__head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-bottom: 0.5rem; }
+  .metric__label { font-weight: 500; }
+  .metric__delta { color: var(--teal); font-size: 0.875rem; }
+  .metric__rows { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.35rem 0.75rem; align-items: center; }
+  .metric__key { color: var(--faint); font-size: 0.8125rem; }
+  .metric__track { height: 12px; position: relative; }
+  .metric__bar {
+    position: absolute; inset: 0 auto 0 0; width: var(--w); border-radius: 2px;
+    transition: width 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .metric__bar--before { background: var(--line-2); }
+  .metric__bar--after { background: var(--teal); transition-delay: 0.25s; }
+  .metrics.is-waiting .metric__bar { width: 0; }
+  .metric__val { font-size: 0.875rem; color: var(--muted); text-align: right; min-width: 5ch; }
+  .metric__val--after { color: var(--fg); }
+  .metric__note { color: var(--faint); font-size: 0.8125rem; margin: 0.4rem 0 0; }
+</style>

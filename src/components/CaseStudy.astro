@@ -1,0 +1,105 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Diagram from './Diagram.astro';
+import Replay from './Replay.astro';
+import MetricBars from './MetricBars.astro';
+import Facts from './Facts.astro';
+import { content, caseUrl, home, other, type Lang } from '../lib/content';
+
+interface Props { lang: Lang; slug: string }
+const { lang, slug } = Astro.props;
+const c = content(lang);
+const i = c.cases.findIndex((k) => k.slug === slug);
+const k = c.cases[i];
+const next = c.cases[(i + 1) % c.cases.length];
+---
+
+<Layout lang={lang} title={k.title} description={k.summary} altPath={caseUrl(other(lang), slug)}>
+  <article class="cs">
+    <header class="wrap cs__head">
+      <a class="cs__back" href={`${home(lang)}#case-${slug}`}>{c.ui.back_home}</a>
+      <p class="cs__meta">{k.client}, {k.period}</p>
+      <h1 class="cs__title">{k.title}</h1>
+      <p class="cs__role">{k.role}</p>
+    </header>
+
+    <section class="wrap cs__intro" aria-labelledby="problem">
+      <div>
+        <h2 id="problem" class="cs__h">{c.ui.case_problem}</h2>
+        <p class="cs__problem">{k.problem}</p>
+      </div>
+      <Facts facts={k.facts} />
+    </section>
+
+    <section class="cs__band" aria-labelledby="architecture">
+      <div class="wrap">
+        <h2 id="architecture" class="cs__h">{c.ui.case_architecture}</h2>
+        <Diagram slug={slug} nodes={k.diagram} label={`${c.ui.case_architecture}: ${k.title}`} hint={c.ui.case_architecture_hint} />
+        <h2 class="cs__h cs__h--replay">{c.ui.case_replay}</h2>
+        <Replay
+          prompt={k.replay.prompt}
+          steps={k.replay.steps}
+          nodes={k.diagram}
+          labels={{ play: c.ui.replay_play, step: c.ui.replay_step, reset: c.ui.replay_reset, note: c.ui.case_replay_note, idle: c.ui.replay_idle }}
+        />
+      </div>
+    </section>
+
+    <section class="wrap cs__grid" aria-labelledby="built">
+      <div>
+        <h2 id="built" class="cs__h">{c.ui.case_built}</h2>
+        <ul class="cs__built">
+          {k.built.map((b) => <li>{b}</li>)}
+        </ul>
+      </div>
+      <div>
+        {k.metrics.length > 0 && (
+          <>
+            <h2 class="cs__h">{c.ui.case_results}</h2>
+            <MetricBars lang={lang} metrics={k.metrics} />
+          </>
+        )}
+        <h2 class="cs__h cs__h--stack">{c.ui.case_stack}</h2>
+        <ul class="cs__stack">
+          {k.stack.map((s) => <li class="chip">{s}</li>)}
+        </ul>
+      </div>
+    </section>
+
+    <nav class="wrap cs__next" aria-label={c.ui.next_case}>
+      <span>{c.ui.next_case}</span>
+      <a href={caseUrl(lang, next.slug)}>{next.title}</a>
+    </nav>
+  </article>
+</Layout>
+
+<style>
+  .cs__head { padding-block: clamp(2rem, 6vw, 4rem) 2.5rem; }
+  .cs__back { color: var(--muted); font-size: var(--step--1); text-decoration: none; }
+  .cs__back::before { content: ''; display: inline-block; width: 0.45em; height: 0.45em; border-left: 1.5px solid; border-bottom: 1.5px solid; transform: rotate(45deg); margin-right: 0.5em; vertical-align: 0.1em; }
+  .cs__back:hover { color: var(--fg); }
+  .cs__meta { color: var(--amber); margin: 2rem 0 0.6rem; font-size: var(--step--1); }
+  .cs__title { font: 700 clamp(2.4rem, 6.2vw, 5rem) / 0.98 var(--cond); letter-spacing: -0.015em; max-width: 18ch; }
+  .cs__role { color: var(--muted); font-size: var(--step-1); margin: 1.25rem 0 0; max-width: 50ch; line-height: 1.4; }
+
+  .cs__h { font: 600 var(--step-0) / 1.3 var(--sans); color: var(--muted); margin-bottom: 1rem; }
+  .cs__intro { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 2.5rem 4rem; padding-bottom: clamp(3rem, 7vw, 5rem); }
+  .cs__problem { font-size: var(--step-1); line-height: 1.5; max-width: 52ch; margin: 0; }
+  @media (max-width: 860px) { .cs__intro { grid-template-columns: 1fr; } }
+
+  .cs__band { background: color-mix(in srgb, var(--bg-2) 45%, var(--bg)); border-block: 1px solid var(--line); padding-block: clamp(3rem, 7vw, 5rem); }
+  .cs__h--replay { margin-top: 3rem; }
+
+  .cs__grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 3rem 4rem; padding-block: clamp(3rem, 7vw, 5rem); }
+  @media (max-width: 860px) { .cs__grid { grid-template-columns: 1fr; } }
+  .cs__built { list-style: none; display: grid; gap: 1.1rem; counter-reset: b; }
+  .cs__built li { padding-left: 1.4rem; position: relative; max-width: 62ch; }
+  .cs__built li::before { content: ''; position: absolute; left: 0; top: 0.72em; width: 0.55rem; height: 1px; background: var(--amber); }
+  .cs__h--stack { margin-top: 2.5rem; }
+  .cs__stack { list-style: none; display: flex; flex-wrap: wrap; gap: 0.35rem; }
+
+  .cs__next { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; align-items: baseline; padding-block: 2.5rem 4rem; border-top: 1px solid var(--line); }
+  .cs__next span { color: var(--faint); font-size: var(--step--1); }
+  .cs__next a { font: 600 var(--step-2) / 1.2 var(--cond); text-decoration: none; }
+  .cs__next a:hover { color: var(--amber); }
+</style>

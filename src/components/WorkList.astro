@@ -1,0 +1,59 @@
+---
+import { content, caseUrl, type Lang } from '../lib/content';
+import MetricBars from './MetricBars.astro';
+import Facts from './Facts.astro';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const c = content(lang);
+---
+
+<section class="section" id="work" aria-labelledby="work-title">
+  <div class="wrap">
+    <h2 id="work-title">{c.ui.work_title}</h2>
+    <p class="lede">{c.ui.work_intro}</p>
+
+    <ol class="cases">
+      {c.cases.map((k) => {
+        const href = caseUrl(lang, k.slug);
+        return (
+          <li class="case" id={`case-${k.slug}`}>
+            <div class="case__text">
+              <p class="case__meta">{k.client}, {k.period}</p>
+              <h3 class="case__title"><a href={href}>{k.title}</a></h3>
+              <p class="case__summary">{k.summary}</p>
+              <a class="btn case__link" href={href} aria-label={`${c.ui.open_case}: ${k.title}`}>{c.ui.open_case}</a>
+            </div>
+            <div class="case__visual">
+              {k.metrics.length > 1 ? (
+                <MetricBars lang={lang} metrics={k.metrics.slice(0, 2)} compact />
+              ) : (
+                <Facts facts={k.facts} />
+              )}
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+  </div>
+</section>
+
+<style>
+  .cases { list-style: none; margin-top: clamp(2rem, 5vw, 3.5rem); }
+  .case {
+    display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 2rem 4rem;
+    padding-block: 2.25rem; border-top: 1px solid var(--line); align-items: center;
+  }
+  .case:last-child { border-bottom: 1px solid var(--line); }
+  .case__meta { color: var(--amber); font-size: var(--step--1); margin: 0 0 0.5rem; }
+  .case__title { font: 600 clamp(1.45rem, 2.6vw, 1.9rem) / 1.15 var(--cond); max-width: 26ch; }
+  .case__title a { text-decoration: none; }
+  .case__title a:hover { color: var(--amber); }
+  .case__summary { color: var(--muted); margin: 0.9rem 0 1.25rem; max-width: 58ch; }
+  .case__visual { padding: 1.25rem 1.5rem; border-left: 1px solid var(--line); }
+  .case__visual :global(.facts) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  @media (max-width: 860px) {
+    .case { grid-template-columns: 1fr; }
+    .case__visual { border-left: 0; padding: 0; }
+  }
+</style>

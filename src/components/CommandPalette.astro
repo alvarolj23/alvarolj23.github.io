@@ -1,0 +1,161 @@
+---
+import { content, other, home, caseUrl, type Lang } from '../lib/content';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const c = content(lang);
+const h = home(lang);
+const es = lang === 'es';
+
+type Item = { label: string; hint: string; href?: string; action?: string; keywords?: string };
+const items: Item[] = [
+  ...c.cases.map((k) => ({ label: k.title, hint: k.client, href: caseUrl(lang, k.slug), keywords: k.stack.join(' ') })),
+  { label: c.ui.nav_work, hint: es ? 'Sección' : 'Section', href: `${h}#work` },
+  { label: c.ui.trace_title, hint: es ? 'Sección' : 'Section', href: `${h}#career` },
+  { label: c.ui.creds_title, hint: es ? 'Sección' : 'Section', href: `${h}#training` },
+  { label: c.ui.contact_title, hint: es ? 'Sección' : 'Section', href: `${h}#contact` },
+  ...c.spans
+    .filter((s) => !s.case)
+    .map((s) => ({ label: s.name, hint: s.org, href: `${h}?span=${s.id}#career`, keywords: s.tags.join(' ') })),
+  { label: c.ui.copy_email, hint: c.profile.email, action: 'copy-email' },
+  { label: c.ui.download_cv, hint: 'PDF', href: c.profile.cv, keywords: 'cv resume curriculum' },
+  { label: 'LinkedIn', hint: 'linkedin.com/in/alvaromariadiz', href: c.profile.linkedin },
+  { label: 'GitHub', hint: 'github.com/alvarolj23', href: c.profile.github },
+  { label: c.ui.switch_lang, hint: other(lang).toUpperCase(), href: home(other(lang)) },
+];
+---
+
+<dialog class="palette" aria-label={c.ui.palette_hint} data-palette data-email={c.profile.email} data-copied={c.ui.copied}>
+  <div class="palette__box">
+    <input
+      class="palette__input"
+      type="text"
+      placeholder={c.ui.palette_placeholder}
+      aria-label={c.ui.palette_placeholder}
+      role="combobox"
+      aria-expanded="true"
+      aria-controls="palette-list"
+      autocomplete="off"
+      spellcheck="false"
+      data-palette-input
+    />
+    <ul class="palette__list" id="palette-list" role="listbox" data-palette-list></ul>
+    <p class="palette__empty" hidden data-palette-empty>{c.ui.palette_empty}</p>
+    <p class="palette__status" role="status" data-palette-status></p>
+  </div>
+  <script type="application/json" data-palette-items set:html={JSON.stringify(items)} />
+</dialog>
+
+<script>
+  type Item = { label: string; hint: string; href?: string; action?: string; keywords?: string };
+  const dialog = document.querySelector<HTMLDialogElement>('[data-palette]')!;
+  const input = dialog.querySelector<HTMLInputElement>('[data-palette-input]')!;
+  const list = dialog.querySelector<HTMLUListElement>('[data-palette-list]')!;
+  const empty = dialog.querySelector<HTMLElement>('[data-palette-empty]')!;
+  const status = dialog.querySelector<HTMLElement>('[data-palette-status]')!;
+  const items: Item[] = JSON.parse(dialog.querySelector('[data-palette-items]')!.textContent || '[]');
+  let shown: Item[] = items;
+  let active = 0;
+
+  const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
+  document.querySelectorAll('[data-kbd]').forEach((k) => (k.textContent = isMac ? '⌘ K' : 'Ctrl K'));
+
+  const norm = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+
+  function render() {
+    const q = norm(input.value.trim());
+    shown = q
+      ? items.filter((i) => q.split(/\s+/).every((w) => norm(`${i.label} ${i.hint} ${i.keywords ?? ''}`).includes(w)))
+      : items;
+    active = Math.min(active, Math.max(shown.length - 1, 0));
+    list.innerHTML = '';
+    shown.forEach((item, n) => {
+      const li = document.createElement('li');
+      li.id = `palette-opt-${n}`;
+      li.setAttribute('role', 'option');
+      li.setAttribute('aria-selected', String(n === active));
+      li.className = 'palette__item';
+      const label = document.createElement('span');
+      label.textContent = item.label;
+      const hint = document.createElement('span');
+      hint.className = 'palette__hint';
+      hint.textContent = item.hint;
+      li.append(label, hint);
+      li.addEventListener('mousemove', () => { if (active !== n) { active = n; mark(); } });
+      li.addEventListener('click', () => run(item));
+      list.append(li);
+    });
+    empty.hidden = shown.length > 0;
+    input.setAttribute('aria-activedescendant', shown.length ? `palette-opt-${active}` : '');
+  }
+
+  function mark() {
+    list.querySelectorAll('[role=option]').forEach((el, n) => el.setAttribute('aria-selected', String(n === active)));
+    input.setAttribute('aria-activedescendant', `palette-opt-${active}`);
+    list.children[active]?.scrollIntoView({ block: 'nearest' });
+  }
+
+  async function run(item: Item) {
+    if (item.action === 'copy-email') {
+      await navigator.clipboard?.writeText(dialog.dataset.email || '');
+      status.textContent = dialog.dataset.copied || '';
+      setTimeout(() => dialog.close(), 700);
+      return;
+    }
+    if (item.href) {
+      dialog.close();
+      if (item.href.endsWith('.pdf')) window.open(item.href, '_blank');
+      else window.location.href = item.href;
+    }
+  }
+
+  function open() {
+    input.value = '';
+    status.textContent = '';
+    active = 0;
+    render();
+    dialog.showModal();
+    input.focus();
+  }
+
+  document.querySelectorAll('[data-palette-open]').forEach((b) => b.addEventListener('click', open));
+  document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      dialog.open ? dialog.close() : open();
+    }
+  });
+  input.addEventListener('input', () => { active = 0; render(); });
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); active = (active + 1) % Math.max(shown.length, 1); mark(); }
+    if (e.key === 'ArrowUp') { e.preventDefault(); active = (active - 1 + shown.length) % Math.max(shown.length, 1); mark(); }
+    if (e.key === 'Enter' && shown[active]) { e.preventDefault(); run(shown[active]); }
+  });
+  dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+</script>
+
+<style>
+  .palette {
+    width: min(100% - 2rem, 620px); margin: 12vh auto auto; padding: 0;
+    background: var(--bg-2); color: var(--fg);
+    border: 1px solid var(--line-2); border-radius: 10px;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
+  }
+  .palette::backdrop { background: rgba(5, 12, 16, 0.6); backdrop-filter: blur(3px); }
+  .palette__input {
+    width: 100%; padding: 1rem 1.1rem; border: 0; border-bottom: 1px solid var(--line);
+    background: transparent; color: var(--fg); font: inherit; outline: none;
+  }
+  .palette__input::placeholder { color: var(--faint); }
+  .palette__list { list-style: none; max-height: min(55vh, 420px); overflow-y: auto; padding: 0.4rem; }
+  :global(.palette__item) {
+    display: flex; justify-content: space-between; gap: 1rem; align-items: baseline;
+    padding: 0.55rem 0.7rem; border-radius: 6px; cursor: pointer; font-size: 0.95rem;
+  }
+  :global(.palette__item[aria-selected='true']) { background: var(--bg-3); box-shadow: inset 2px 0 0 var(--amber); }
+  :global(.palette__hint) { color: var(--faint); font-size: 0.8125rem; text-align: right; flex-shrink: 0; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .palette__empty { padding: 1rem 1.1rem; color: var(--muted); margin: 0; }
+  .palette__status { margin: 0; padding: 0 1.1rem; color: var(--teal); font-size: var(--step--1); }
+  .palette__status:empty { display: none; }
+  .palette__status:not(:empty) { padding-block: 0.6rem; }
+</style>

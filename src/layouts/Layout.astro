@@ -1,0 +1,126 @@
+---
+import '../styles/global.css';
+import { content, other, home, type Lang } from '../lib/content';
+import CommandPalette from '../components/CommandPalette.astro';
+// Fonts used above the fold, preloaded so the text does not jump when they arrive.
+import sans400 from '@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff2?url';
+import sans500 from '@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-500-normal.woff2?url';
+import cond700 from '@fontsource/ibm-plex-sans-condensed/files/ibm-plex-sans-condensed-latin-700-normal.woff2?url';
+import mono400 from '@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2?url';
+const preload = [sans400, sans500, cond700, mono400];
+
+interface Props {
+  lang: Lang;
+  title?: string;
+  description?: string;
+  /** Path of the same page in the other language. */
+  altPath: string;
+}
+
+const { lang, title, description, altPath } = Astro.props;
+const c = content(lang);
+const pageTitle = title ? `${title} | ${c.profile.name}` : c.meta.title;
+const desc = description ?? c.meta.description;
+const site = Astro.site ?? new URL('https://alvarolj23.github.io');
+const canonical = new URL(Astro.url.pathname, site).href;
+const alternate = new URL(altPath, site).href;
+const og = new URL(lang === 'en' ? '/og.png' : '/og-es.png', site).href;
+const homeHref = home(lang);
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={desc} />
+    <link rel="canonical" href={canonical} />
+    <link rel="alternate" hreflang={lang} href={canonical} />
+    <link rel="alternate" hreflang={other(lang)} href={alternate} />
+    {preload.map((href) => <link rel="preload" href={href} as="font" type="font/woff2" crossorigin />)}
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="theme-color" content="#0e1f27" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={desc} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={og} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:locale" content={lang === 'en' ? 'en_GB' : 'es_ES'} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="generator" content={Astro.generator} />
+  </head>
+  <body>
+    <a class="skip visually-hidden" href="#main">{lang === 'en' ? 'Skip to content' : 'Ir al contenido'}</a>
+    <header class="nav">
+      <div class="wrap nav__inner">
+        <a class="nav__brand" href={homeHref}>{c.profile.name}</a>
+        <nav aria-label={lang === 'en' ? 'Main' : 'Principal'}>
+          <ul class="nav__links">
+            <li><a href={`${homeHref}#work`}>{c.ui.nav_work}</a></li>
+            <li><a href={`${homeHref}#career`}>{c.ui.nav_trace}</a></li>
+            <li><a href={`${homeHref}#contact`}>{c.ui.nav_contact}</a></li>
+            <li><a href={altPath} hreflang={other(lang)} lang={other(lang)}>{c.ui.switch_lang}</a></li>
+          </ul>
+        </nav>
+        <button class="nav__search" type="button" data-palette-open aria-haspopup="dialog" aria-label={c.ui.palette_hint}>
+          <svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="7" cy="7" r="5" /><path d="M11 11l3.5 3.5" /></svg>
+          <span>{c.ui.palette_hint}</span>
+          <kbd class="mono" data-kbd>Ctrl K</kbd>
+        </button>
+      </div>
+    </header>
+
+    <main id="main">
+      <slot />
+    </main>
+
+    <footer class="footer">
+      <div class="wrap footer__inner">
+        <span>{c.profile.name}</span>
+        <span>{c.profile.location}</span>
+        <a href={c.profile.linkedin}>LinkedIn</a>
+        <a href={c.profile.github}>GitHub</a>
+        <a href={c.profile.cv} download>{c.ui.download_cv}</a>
+      </div>
+    </footer>
+
+    <CommandPalette lang={lang} />
+  </body>
+</html>
+
+<style>
+  .skip:focus {
+    position: fixed; top: 0.75rem; left: 0.75rem; width: auto; height: auto; clip: auto;
+    padding: 0.5rem 0.9rem; background: var(--amber); color: var(--bg); z-index: 50; border-radius: var(--radius);
+  }
+  .nav {
+    position: sticky; top: 0; z-index: 20;
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+  }
+  .nav__inner { display: flex; align-items: center; gap: 1.5rem; height: 3.5rem; }
+  .nav__brand { font-weight: 600; text-decoration: none; margin-right: auto; white-space: nowrap; }
+  .nav__links { display: flex; gap: 1.5rem; list-style: none; font-size: var(--step--1); }
+  .nav__links a { color: var(--muted); text-decoration: none; }
+  .nav__links a:hover { color: var(--fg); }
+  .nav__search {
+    display: inline-flex; align-items: center; gap: 0.75rem;
+    background: var(--bg-2); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 0.35rem 0.5rem 0.35rem 0.75rem; color: var(--muted); font-size: var(--step--1); cursor: pointer;
+  }
+  .nav__search:hover { border-color: var(--line-2); color: var(--fg); }
+  kbd { font-size: 0.75rem; border: 1px solid var(--line-2); border-radius: 4px; padding: 0.05rem 0.35rem; }
+  @media (max-width: 760px) {
+    .nav__links li:not(:last-child) { display: none; }
+    .nav__search kbd, .nav__search span { display: none; }
+    .nav__search { padding: 0.35rem 0.7rem; }
+    .nav__brand { font-size: 0.9375rem; }
+  }
+  .footer { border-top: 1px solid var(--line); padding-block: 2rem; color: var(--muted); font-size: var(--step--1); }
+  .footer__inner { display: flex; flex-wrap: wrap; gap: 0.5rem 1.75rem; }
+  .footer__inner span:first-child { color: var(--fg); margin-right: auto; }
+</style>

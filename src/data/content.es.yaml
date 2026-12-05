@@ -1,0 +1,610 @@
+# Texto en español. Mismos datos que content.en.yaml, escritos en español (no traducidos palabra a palabra).
+lang: es
+
+meta:
+  title: "Álvaro María Diz, ingeniero de IA sénior"
+  description: "Sistemas de agentes, RAG y modelos visión-lenguaje para Toyota Motor Europe, Azelis y productos propios. Ingeniero de IA freelance en España."
+
+ui:
+  nav_work: Proyectos
+  nav_trace: Trayectoria
+  nav_skills: Skills
+  nav_contact: Contacto
+  switch_lang: English
+  palette_hint: Buscar en la web
+  palette_placeholder: Escribe un proyecto, una tecnología o una acción
+  palette_empty: No hay resultados. Prueba con un cliente, una herramienta o "CV".
+  email_me: Escríbeme
+  download_cv: Descargar CV (PDF)
+  copy_email: Copiar el email
+  copied: Email copiado
+  run_title: Una ejecución de esta página
+  run_question: "¿Qué ha construido Álvaro?"
+  run_again: Repetir
+  run_note: Los agentes de este panel son una reproducción guionizada del trabajo de abajo.
+  work_title: Proyectos destacados
+  work_intro: Cuatro sistemas, de la cabina de un coche a una app de coaching. Abre uno para ver cómo funciona y reproducir una ejecución.
+  open_case: Ver cómo funciona
+  trace_title: Trayectoria en forma de traza
+  trace_intro: Cada barra es un puesto, un proyecto o un máster, en un eje temporal desde 2016. Elige una tecnología para ver dónde la usé, o una barra para ver el detalle.
+  trace_all: Todos
+  trace_hint: Elige una barra para ver el detalle.
+  skills_production: En producción
+  skills_lighter: Uso más ligero
+  skills_training: De cursos y del máster
+  creds_title: Formación
+  education: Estudios
+  certifications: Certificaciones y cursos
+  languages: Idiomas
+  contact_title: Contacto
+  contact_line: Escríbeme con un puesto o un problema que quieras resolver.
+  references: Referencias disponibles si las pides.
+  case_problem: El problema
+  case_built: Qué construí
+  case_results: Resultados
+  case_stack: Stack
+  case_architecture: Arquitectura
+  case_architecture_hint: Elige una caja para ver qué hace.
+  case_replay: Reproducir una ejecución
+  case_replay_note: Reproducción ilustrativa con datos de ejemplo. No se muestra ningún dato de cliente.
+  replay_play: Reproducir
+  replay_step: Siguiente paso
+  replay_reset: Reiniciar
+  replay_idle: Pulsa reproducir o avanza paso a paso, agente por agente.
+  before: Antes
+  after: Después
+  back_home: Todos los proyectos
+  next_case: Siguiente proyecto
+
+profile:
+  name: Álvaro María Diz
+  headline: Ingeniero de IA sénior
+  tagline: IA agéntica, LLM, RAG y sistemas multiagente
+  intro: "Diseño y construyo sistemas con LLM y agentes en Python, desde el primer taller con negocio hasta el despliegue en Azure. Siete años de IA aplicada para clientes de automoción, química y farmacia, e industria, y algunos productos propios."
+  engagement: "Freelance, B2B a través de mi propia sociedad española."
+  availability: "En remoto: puedo empezar ya. Híbrido o presencial en España: 2 meses de preaviso."
+  location: España
+  email: alvarolj23@gmail.com
+  linkedin: https://www.linkedin.com/in/alvaromariadiz
+  github: https://github.com/alvarolj23
+  cv: /cv/Alvaro_Maria_Diz_CV_ES.pdf
+
+run:
+  spans:
+    - id: route
+      name: route_question
+      ms: 420
+      out: "Cuatro áreas de trabajo encontradas."
+    - id: toyota-vlm
+      name: vision_on_device
+      ms: 1350
+      out: "VLM en cabina para Toyota. F1 de entidades de 0,70 a 0,92 en el hardware del coche."
+    - id: toyota-dealership
+      name: analytics_agents
+      ms: 1180
+      out: "Asistente de concesionarios para Toyota. Sistema multiagente de 59k líneas con 8 adaptadores de benchmark."
+    - id: azelis-formulation
+      name: document_agents
+      ms: 1020
+      out: "Agente de formulación de Azelis. En producción en 38 países."
+    - id: coach
+      name: own_products
+      ms: 760
+      out: "Plataforma de coaching con 10 usuarios activos y unos 1,9k tests."
+    - id: critic
+      name: critic
+      ms: 380
+      out: "Ningún dato de cliente en la respuesta. Aprobado."
+  answer: "Siete años de IA aplicada. Desde 2023, sistemas de agentes que funcionan en producción."
+
+cases:
+  - slug: toyota-vlm
+    client: Toyota Motor Europe
+    period: Mar 2026 – actualidad
+    title: Modelo visión-lenguaje embarcado para la cabina del coche
+    role: Responsable de la línea de visión-lenguaje y edge en un equipo de I+D de 3 personas
+    summary: "Un pipeline sin entrenamiento que permite a un VLM que corre en el coche reconocer a cada ocupante y sus pertenencias, y activar acciones en el vehículo."
+    problem: "Un asistente del coche debería saber quién va en la cabina y qué ha traído, sin reentrenar un modelo para cada persona nueva y dentro de la memoria del hardware del vehículo. El vídeo de la cabina es privado, así que aquí solo puedo enseñar la arquitectura y los números."
+    built:
+      - "Hice el benchmark de 37 variantes de VLM, INT4 y bf16, en un clúster GPU con Slurm para elegir el tamaño del modelo y la cuantización."
+      - "Construí el pipeline de reconocimiento sin entrenamiento: detección y segmentación (YOLO, SAM) junto con el VLM."
+      - "Puse en marcha servicios edge en FastAPI con streaming y los conecté con un agente de memoria en la nube (Neo4j GraphRAG, Azure OpenAI) que construyó un compañero."
+      - "Porté el stack edge a la NPU de un SoC de automoción a 4 bits. Hice la demo en React y TypeScript que se enseñó en una expo interna de Toyota y en una prueba en vehículo."
+    metrics:
+      - label: F1 de entidades en cabina
+        before: 0.70
+        after: 0.92
+        unit: ""
+        better: up
+        note: "Modelo 8B INT4 en 7 GB de VRAM"
+      - label: Latencia mediana
+        before: 21.6
+        after: 8.3
+        unit: s
+        better: down
+        note: "Misma precisión que la configuración de partida"
+      - label: Pico de VRAM
+        before: 18.6
+        after: 8.2
+        unit: GB
+        better: down
+        note: "Misma precisión que la configuración de partida"
+    facts:
+      - value: "37"
+        label: variantes de VLM evaluadas
+      - value: "0,98"
+        label: F1 en detección de personas sobre 75 clips grabados
+      - value: "4 bits"
+        label: stack edge en una NPU de automoción
+    stack: [PyTorch, Transformers, InternVL, Qwen-VL, SAM, YOLO, DINOv2, FastAPI, Neo4j, Azure OpenAI, React, TypeScript, Docker, Slurm]
+    diagram:
+      - id: camera
+        name: Cámara de cabina
+        detail: "Imágenes de la cámara interior. No salen del coche."
+      - id: perception
+        name: Detección y segmentación
+        detail: "YOLO encuentra a las personas y SAM separa los objetos que tienen alrededor."
+      - id: refs
+        name: Personas y objetos conocidos
+        detail: "Personas y objetos registrados, guardados en el dispositivo. Añadir a alguien no requiere entrenar."
+      - id: vlm
+        name: VLM embarcado
+        detail: "Un modelo de 8B en INT4 compara la escena con lo registrado y dice a quién y qué ve."
+      - id: edge
+        name: Servicio edge
+        detail: "FastAPI con streaming. Corre en el hardware del coche y después se portó a la NPU a 4 bits."
+      - id: actions
+        name: Acciones en el coche
+        detail: "La persona y los objetos reconocidos activan la acción configurada para ellos."
+      - id: memory
+        name: Agente de memoria en la nube
+        detail: "Neo4j GraphRAG y Azure OpenAI guardan la memoria a largo plazo. Yo hice la integración y un compañero el agente."
+    replay:
+      prompt: "Imagen de la cámara trasera (ejemplo)"
+      steps:
+        - agent: camera
+          text: "Imagen de los asientos traseros."
+        - agent: perception
+          text: "2 personas y 3 objetos encontrados."
+        - agent: refs
+          text: "4 personas y 6 objetos conocidos registrados en este coche."
+        - agent: vlm
+          text: "En el asiento 2 va el pasajero B. La bolsa del portátil del asiento 3 es del pasajero B."
+        - agent: edge
+          text: "Resultado enviado en 8,3 s con un pico de 8,2 GB de VRAM."
+        - agent: actions
+          text: "Se activa la regla del pasajero B (regla de ejemplo)."
+
+  - slug: toyota-dealership
+    client: Toyota Motor Europe
+    period: Ago 2025 – Feb 2026
+    title: Asistente analítico multiagente para las ventas de concesionarios
+    role: Ingeniero principal, 97 % de los commits
+    summary: "El usuario de negocio pregunta en lenguaje natural. Los agentes planifican el análisis, consultan tablas y notas de reuniones, dibujan el gráfico y escriben la respuesta."
+    problem: "El conocimiento de ventas de los concesionarios estaba en dos sitios: tablas estructuradas y notas de texto libre de las reuniones comerciales. Una pregunta solía necesitar las dos cosas y un gráfico. Recibí un prototipo de 4k líneas y lo convertí en un sistema que el equipo de negocio pudiera usar."
+    built:
+      - "Reconstruí el prototipo hasta un sistema multiagente de unas 59k líneas en LangGraph, con el 97 % de los commits."
+      - "Un planner escribe el plan de análisis, el usuario puede aclararlo o aprobarlo, y un executor lo ejecuta y replanifica."
+      - "Recuperación híbrida: text-to-SQL sobre DuckDB y búsqueda vectorial y de texto completo en LanceDB, fusionadas con reciprocal rank fusion."
+      - "Agentes para generar código pandas, gráficos Plotly revisados por un crítico multimodal y la síntesis final."
+      - "Un entorno de evaluación con 8 adaptadores de benchmark (InsightBench entre ellos), un golden set de 46 consultas y LLM-as-judge. Entregué la v1.0 con Docker y trazas en LangSmith."
+    metrics:
+      - label: Tamaño del código
+        before: 4
+        after: 59
+        unit: k líneas
+        better: up
+        note: "Prototipo heredado y reconstruido"
+    facts:
+      - value: "97 %"
+        label: de los commits
+      - value: "8"
+        label: adaptadores de benchmark
+      - value: "46"
+        label: consultas en el golden set
+    stack: [LangGraph, LangChain, Azure OpenAI, LanceDB, DuckDB, pandas, Plotly, Gradio, LangSmith, Docker]
+    diagram:
+      - id: question
+        name: Pregunta
+        detail: "Una pregunta de negocio en lenguaje natural."
+      - id: planner
+        name: Planner
+        detail: "Divide la pregunta en pasos y elige los agentes de cada uno."
+      - id: approval
+        name: Aprobación humana
+        detail: "Un interrupt de LangGraph. El usuario aclara, edita o aprueba el plan."
+      - id: executor
+        name: Executor
+        detail: "Ejecuta el plan paso a paso y replanifica cuando un paso lo necesita."
+      - id: retrieval
+        name: Recuperación híbrida
+        detail: "Text-to-SQL sobre DuckDB y búsqueda vectorial y de texto en LanceDB, fusionadas con RRF."
+      - id: analyst
+        name: Analista
+        detail: "Genera y ejecuta código pandas sobre los datos recuperados."
+      - id: chart
+        name: Gráfico y crítico
+        detail: "Dibuja un gráfico Plotly. Un crítico multimodal mira la imagen y pide que se rehaga si hace falta."
+      - id: synthesis
+        name: Síntesis
+        detail: "Escribe la respuesta con las cifras y el gráfico."
+    replay:
+      prompt: "¿Qué regiones hablaron más de retrasos en las entregas en las reuniones del tercer trimestre y cómo cambiaron sus ventas? (ejemplo)"
+      steps:
+        - agent: planner
+          text: "Plan: buscar notas de reuniones sobre retrasos, contarlas por región, cruzarlas con las ventas del tercer trimestre y hacer un gráfico."
+        - agent: approval
+          text: "Se enseña el plan al usuario. Lo aprueba sin cambios."
+        - agent: retrieval
+          text: "Búsqueda vectorial y de texto en las notas, fusionadas con RRF. Coinciden 214 notas."
+        - agent: retrieval
+          text: "SQL: SELECT region, SUM(units) FROM sales WHERE quarter = 'Q3' GROUP BY region"
+        - agent: analyst
+          text: "pandas: menciones de retrasos por región cruzadas con la variación de unidades vendidas."
+        - agent: chart
+          text: "Gráfico de barras dibujado. Crítico: falta la unidad del eje. Se rehace y se acepta."
+        - agent: synthesis
+          text: "Dos regiones suman el 61 % de las menciones de retrasos, y las dos vendieron menos unidades que en el segundo trimestre."
+
+  - slug: azelis-formulation
+    client: Azelis
+    period: Jun 2024 – May 2025
+    title: Agente de formulación para cuidado personal y alimentación
+    role: Desarrollador principal en Dexmach, 88 de 133 commits, versiones en producción de la v1.0 a la v1.3.0
+    summary: "Recibe una formulación en texto o en foto, busca cada ingrediente en el catálogo de Azelis y comprueba la coincidencia con su ficha técnica. En producción para cuidado personal en 38 países y alimentación en 25."
+    problem: "Una formulación llega como texto o como foto de un documento. Alguien tiene que buscar cada ingrediente en un catálogo enorme y comprobar cada coincidencia con la ficha técnica del producto, país por país."
+    built:
+      - "Un flujo en LangGraph: un router con salida estructurada, extracción de ingredientes con GPT-4o visión para las fotos, herramientas de búsqueda en el catálogo sobre Azure AI Search y la revisión de fichas técnicas en paralelo."
+      - "El usuario elige el modelo: GPT-4o, o1, o3-mini o DeepSeek a través de Azure AI Foundry."
+      - "Documentos de SharePoint leídos con Document Intelligence e indexados en AI Search con una Azure Function en contenedor."
+      - "Acceso con Entra ID, país tomado de Microsoft Graph, historial y feedback en Cosmos DB. Infraestructura en Bicep y pipelines de Azure DevOps para dev y prod."
+    metrics: []
+    facts:
+      - value: "38"
+        label: países en cuidado personal
+      - value: "25"
+        label: países en alimentación
+      - value: "4"
+        label: modelos a elegir
+    stack: [LangGraph, LangChain, Azure OpenAI, Azure AI Foundry, Azure AI Search, Document Intelligence, Azure Functions, Cosmos DB, Microsoft Graph, SharePoint, Bicep, Azure DevOps]
+    diagram:
+      - id: input
+        name: Texto o foto
+        detail: "Una formulación escrita o fotografiada."
+      - id: router
+        name: Router
+        detail: "Una salida estructurada decide el camino: texto, imagen o una pregunta de seguimiento."
+      - id: extract
+        name: Extracción de ingredientes
+        detail: "GPT-4o visión lee las fotos. El resultado es una lista tipada de ingredientes."
+      - id: search
+        name: Búsqueda en el catálogo
+        detail: "Herramientas sobre Azure AI Search encuentran productos candidatos para cada ingrediente, filtrados por país."
+      - id: tds
+        name: Revisión de fichas
+        detail: "Cada coincidencia se comprueba con su ficha técnica, en paralelo."
+      - id: answer
+        name: Respuesta
+        detail: "Los productos encontrados con sus fichas, y lo que necesita que lo mire una persona."
+      - id: index
+        name: Indexado de documentos
+        detail: "Los ficheros de SharePoint se leen con Document Intelligence, se convierten en embeddings y una Azure Function los indexa en AI Search."
+    replay:
+      prompt: "Foto de la formulación de un champú (ejemplo)"
+      steps:
+        - agent: router
+          text: "La entrada es una imagen. Camino: extracción con visión."
+        - agent: extract
+          text: "7 ingredientes leídos: aqua, sodium laureth sulfate, cocamidopropyl betaine, glycerin, sodium chloride, citric acid, parfum."
+        - agent: search
+          text: "Búsqueda en el catálogo por ingrediente en el país del usuario. 6 candidatos, el agua no se busca."
+        - agent: tds
+          text: "6 fichas revisadas en paralelo. 5 confirmadas y 1 marcada por tener otro grado."
+        - agent: answer
+          text: "5 productos propuestos con enlace a su ficha. 1 enviado a revisión."
+
+  - slug: coach
+    client: Producto propio
+    period: 2026 – actualidad
+    title: Plataforma de coaching multiagente en Telegram
+    role: La construí y la opero, 10 usuarios activos
+    summary: "Un coach en Telegram. Un router manda cada mensaje a uno de cuatro especialistas en LangGraph, un crítico revisa la respuesta y la memoria a largo plazo solo se guarda cuando el usuario la aprueba."
+    problem: "La gente ya registra sus entrenos en Hevy y sus planes en Notion y Google Calendar. El coach trabaja con esos datos desde un chat de Telegram, así que tiene que leer y escribir en otras apps sin romper nada y con el coste a la vista."
+    built:
+      - "Un router LLM delante de cuatro especialistas ReAct en LangGraph (entrenamiento, nutrición, estado y seguimiento), cada uno con su presupuesto de herramientas, y después una puerta de crítica y una síntesis."
+      - "Herramientas MCP para Notion, Hevy y Google Calendar. Entrada por voz, foto y videonota."
+      - "Memoria a largo plazo que solo se escribe cuando el usuario la aprueba, y controles sobre los planes y sobre lo que se escribe en sus apps."
+      - "Unos 1,9k tests offline, CI/CD a Azure Container Apps con 6 jobs programados y el coste de LangSmith conciliado con la factura de Azure con menos de 0,05 € al día de diferencia."
+    metrics: []
+    facts:
+      - value: "10"
+        label: usuarios activos
+      - value: "1,9k"
+        label: tests offline
+      - value: "0,05 €"
+        label: diferencia diaria entre coste trazado y facturado
+    stack: [LangGraph, MCP, Azure OpenAI, Telegram, Azure Container Apps, GitHub Actions, LangSmith, Python]
+    diagram:
+      - id: message
+        name: Mensaje de Telegram
+        detail: "Texto, voz, foto o videonota."
+      - id: router
+        name: Router
+        detail: "Un LLM elige qué especialista debe responder."
+      - id: specialists
+        name: Cuatro especialistas
+        detail: "Agentes ReAct en LangGraph para entrenamiento, nutrición, estado y seguimiento, cada uno con su presupuesto de herramientas."
+      - id: tools
+        name: Herramientas MCP
+        detail: "Notion, Hevy y Google Calendar por MCP."
+      - id: critic
+        name: Puerta de crítica
+        detail: "Revisa el borrador y el plan antes de enviar o escribir nada."
+      - id: memory
+        name: Memoria aprobada
+        detail: "La memoria a largo plazo solo se guarda cuando el usuario dice que sí."
+      - id: reply
+        name: Respuesta
+        detail: "La respuesta final vuelve a Telegram."
+    replay:
+      prompt: "Nota de voz: he movido la sesión del jueves al sábado, ¿me ajustas la semana? (ejemplo)"
+      steps:
+        - agent: message
+          text: "Nota de voz transcrita."
+        - agent: router
+          text: "Camino: especialista de entrenamiento."
+        - agent: specialists
+          text: "El especialista lee el plan de la semana. Presupuesto de herramientas: 3 de 5 llamadas."
+        - agent: tools
+          text: "Calendario: el sábado a las 10:00 está libre. Hevy: la última sesión de pierna fue el lunes."
+        - agent: critic
+          text: "Plan revisado: no hay dos días de pierna seguidos."
+        - agent: memory
+          text: "Pregunta antes de guardar: ¿dejamos los sábados como día de entreno?"
+        - agent: reply
+          text: "Semana actualizada. El jueves pasa a descanso y el sábado es pierna a las 10:00."
+
+spans:
+  - id: msc-industrial
+    group: Estudios
+    name: Máster en ingeniería industrial
+    org: Universidade de Vigo
+    start: 2016-09
+    end: 2018-07
+    kind: education
+    period: 2016–2018
+    detail: "Con un Erasmus en Luleå University of Technology, Suecia."
+    tags: []
+  - id: msc-mechatronics
+    group: Estudios
+    name: Máster en mecatrónica e Industria 4.0
+    org: Universidade de Vigo
+    start: 2018-09
+    end: 2019-07
+    kind: education
+    period: 2018–2019
+    detail: ""
+    tags: []
+  - id: msc-datascience
+    group: Estudios
+    name: Máster en Data Science y Business Intelligence
+    org: KSchool, Madrid
+    start: 2020-10
+    end: 2021-07
+    kind: education
+    period: 2020–2021
+    detail: "Proyecto final: mantenimiento predictivo de compresores de aire, con diagnóstico y vida útil restante en una app de Streamlit."
+    tags: [machine-learning]
+  - id: gkn
+    group: GKN Driveline
+    name: Digital Transformation Project Manager
+    org: GKN Driveline, Vigo
+    start: 2018-09
+    end: 2019-07
+    kind: role
+    detail: "Lideré iniciativas de Industria 4.0 con Python e IoT, incluido un mantenimiento predictivo que ahorró 20.000 € al año por línea de fabricación."
+    tags: [python, machine-learning]
+  - id: akkademy
+    group: Akkodis
+    name: Programa de graduados Akkademy
+    org: Akkodis, Ginebra
+    start: 2019-09
+    end: 2020-06
+    kind: role
+    period: 2019–2020
+    detail: "Métodos de consultoría, casos de negocio, Agile y design thinking en dos proyectos de innovación."
+    tags: []
+  - id: akkodis-toyota-nlp
+    group: Akkodis
+    name: NLP de feedback de clientes para Toyota Motor Europe
+    org: Akkodis, Bruselas
+    start: 2020-07
+    end: 2023-06
+    kind: engagement
+    period: 2020–2023
+    detail: "NLP con Transformers para analizar en tiempo real el feedback de clientes, fine-tuning de BERT hasta precisión humana en sentimiento y una plataforma de insights en Streamlit para marketing."
+    tags: [python, nlp, pytorch]
+  - id: akkodis-cv-tool
+    group: Akkodis
+    name: Herramienta GPT para los CV de consultores
+    org: Akkodis, Bruselas
+    start: 2023-06
+    end: 2024-02
+    kind: engagement
+    period: 2023–2024
+    detail: "Convertí una prueba de concepto con LLM en un MVP que redujo un 80 % el tiempo de los business managers. GPT pasa los CV y perfiles de LinkedIn de los consultores a las plantillas de la empresa y los compara con ofertas."
+    tags: [python, llm, structured-outputs, docker]
+  - id: azelis-formulation
+    group: Dexmach (grupo Cegeka)
+    name: Agente de formulación de Azelis
+    org: Dexmach, Bruselas
+    start: 2024-06
+    end: 2025-05
+    kind: engagement
+    case: azelis-formulation
+    detail: "Agente en LangGraph en producción para cuidado personal en 38 países y alimentación en 25. Cruza formulaciones con el catálogo y revisa cada ficha técnica."
+    tags: [langgraph, rag, azure-ai-search, azure-openai, document-ai, bicep, python]
+  - id: azelis-questionnaire
+    group: Dexmach (grupo Cegeka)
+    name: Asistente de cuestionarios de Azelis
+    org: Dexmach, Bruselas
+    start: 2024-10
+    end: 2025-06
+    kind: engagement
+    detail: "Agente en LangGraph en producción que responde los cuestionarios de producto de los clientes a partir de documentos filtrados por producto y país, se detiene para revisión humana y escribe las respuestas en el Excel del cliente."
+    tags: [langgraph, rag, azure-ai-search, azure-openai, human-in-the-loop, python]
+  - id: azelis-document-ai
+    group: Dexmach (grupo Cegeka)
+    name: IA documental y recuperación para Azelis
+    org: Dexmach, Bruselas
+    start: 2024-06
+    end: 2025-05
+    kind: engagement
+    detail: "Control de cuentas bancarias de facturas con un agente SQL contra los datos maestros de proveedores, validación de productos en adquisiciones, reetiquetado de fichas de seguridad y sincronización del índice de productos con detección de cambios."
+    tags: [document-ai, azure-functions, azure-ai-search, azure-openai, python]
+  - id: dexmach-azure-agents
+    group: Dexmach (grupo Cegeka)
+    name: Agentes para operaciones gestionadas de Azure
+    org: Dexmach (producto interno)
+    start: 2024-09
+    end: 2025-07
+    kind: engagement
+    period: 2024–2025
+    detail: "Agentes en LangGraph que convierten los datos de seguridad, cumplimiento e infraestructura de Azure de los clientes (GraphQL sobre Microsoft Fabric) en listas de acciones priorizadas, y un informe periódico de cumplimiento para su CISO."
+    tags: [langgraph, azure-openai, azure-functions, langsmith, python]
+  - id: toyota-dealership
+    group: INGPROYETAROUSA (sociedad propia)
+    name: Agentes analíticos para concesionarios de Toyota
+    org: Freelance, para Toyota Motor Europe
+    start: 2025-08
+    end: 2026-02
+    kind: engagement
+    case: toyota-dealership
+    detail: "Reconstruí un prototipo de 4k líneas hasta un sistema multiagente de 59k líneas con recuperación híbrida, un crítico de gráficos y un entorno de evaluación."
+    tags: [langgraph, rag, text-to-sql, azure-openai, evaluation, langsmith, human-in-the-loop, python, docker]
+  - id: manufacturer-document-ai
+    group: INGPROYETAROUSA (sociedad propia)
+    name: Pruebas de concepto de IA documental
+    org: Freelance, para un fabricante industrial español
+    start: 2025-11
+    end: 2026-01
+    kind: engagement
+    detail: "Albaranes cruzados con las facturas del proveedor por una Azure Function que envía al validador un enlace para aprobar o rechazar. Pedidos de clientes extraídos a un esquema tipado, sin crear ningún pedido hasta que una persona lo confirma."
+    tags: [document-ai, azure-functions, azure-openai, structured-outputs, human-in-the-loop, python]
+  - id: toyota-vlm
+    group: INGPROYETAROUSA (sociedad propia)
+    name: VLM en cabina para Toyota
+    org: Freelance, para Toyota Motor Europe
+    start: 2026-03
+    end: now
+    kind: engagement
+    case: toyota-vlm
+    detail: "Reconocimiento sin entrenamiento de ocupantes y pertenencias con un VLM embarcado. F1 de entidades de 0,70 a 0,92 y latencia mediana de 21,6 s a 8,3 s."
+    tags: [pytorch, vlm, fastapi, typescript, azure-openai, python, docker]
+  - id: email-assistant
+    group: Productos propios
+    name: Asistente de email para una pyme
+    org: Proyecto propio
+    start: 2025-01
+    end: 2025-09
+    kind: product
+    detail: "Sobre el asistente ejecutivo open source de LangChain: clasificación, borradores de respuesta en francés, neerlandés e inglés, huecos para reuniones y una bandeja de revisión humana. Entrada de Gmail con Azure Functions."
+    tags: [langgraph, human-in-the-loop, azure-functions, python]
+  - id: mcp-automations
+    group: Productos propios
+    name: Servidores MCP y automatizaciones con IA
+    org: Proyecto propio
+    start: 2025-06
+    end: now
+    kind: product
+    period: 2025 – actualidad
+    detail: "Servidores MCP en Python (FastMCP) y Node para agentes de código. Pipelines con Gemini y Claude en Windmill por menos de 0,10 $ por elemento."
+    tags: [mcp, typescript, python]
+  - id: coach
+    group: Productos propios
+    name: Plataforma de coaching multiagente
+    org: Producto propio
+    start: 2026-01
+    end: now
+    kind: product
+    case: coach
+    period: 2026 – actualidad
+    detail: "Router, cuatro especialistas en LangGraph, puerta de crítica y memoria con aprobación. 10 usuarios activos y unos 1,9k tests offline."
+    tags: [langgraph, mcp, azure-openai, langsmith, evaluation, container-apps, python]
+  - id: portfolio-analytics
+    group: Productos propios
+    name: Plataforma de analítica de carteras
+    org: Producto propio, beta multiusuario
+    start: 2026-02
+    end: now
+    kind: product
+    period: 2026 – actualidad
+    detail: "Producto full-stack con un copiloto de 25 herramientas que también se expone como servidor MCP. Enrutado entre modelos baratos y potentes, y cada modelo nuevo se prueba antes con una parte del tráfico. Cuesta unos 18 € al mes en Azure y tiene 1,5k tests."
+    tags: [mcp, fastapi, typescript, postgresql, langsmith, container-apps, python]
+  - id: job-market-agent
+    group: Productos propios
+    name: Agente de inteligencia del mercado laboral
+    org: Proyecto propio
+    start: 2026-05
+    end: now
+    kind: product
+    period: 2026 – actualidad
+    detail: "Recoge ofertas de más de 15 fuentes, las puntúa con un LLM según una rúbrica validada con un golden set, las gestiona en un CRM en Notion y redacta cartas a medida. Su corpus de 2,8k ofertas dio forma a mi CV."
+    tags: [evaluation, structured-outputs, azure-openai, container-apps, python]
+
+skills:
+  production:
+    - {id: langgraph, name: LangGraph}
+    - {id: rag, name: RAG}
+    - {id: mcp, name: MCP}
+    - {id: azure-openai, name: Azure OpenAI}
+    - {id: azure-ai-search, name: Azure AI Search}
+    - {id: document-ai, name: Document Intelligence}
+    - {id: text-to-sql, name: Text-to-SQL}
+    - {id: human-in-the-loop, name: Human-in-the-loop}
+    - {id: evaluation, name: Evals y golden sets}
+    - {id: langsmith, name: LangSmith}
+    - {id: structured-outputs, name: Salidas estructuradas}
+    - {id: azure-functions, name: Azure Functions}
+    - {id: container-apps, name: Azure Container Apps}
+    - {id: bicep, name: Bicep}
+    - {id: fastapi, name: FastAPI}
+    - {id: typescript, name: TypeScript y React}
+    - {id: postgresql, name: PostgreSQL}
+    - {id: pytorch, name: PyTorch}
+    - {id: vlm, name: Modelos visión-lenguaje}
+    - {id: nlp, name: NLP y BERT}
+    - {id: llm, name: OpenAI GPT}
+    - {id: docker, name: Docker}
+    - {id: python, name: Python}
+    - {id: machine-learning, name: Machine learning}
+  lighter: [Terraform, LlamaIndex, vLLM, Ollama, pgvector, TruLens, Semantic Kernel, AutoGen, CrewAI]
+  training: [AWS, GCP, Vertex AI, Kubernetes]
+
+credentials:
+  education:
+    - name: Máster en Data Science y Business Intelligence
+      org: KSchool, Madrid
+      period: 2020–2021
+    - name: Máster en mecatrónica e Industria 4.0
+      org: Universidade de Vigo
+      period: 2018–2019
+    - name: Máster en ingeniería industrial
+      org: Universidade de Vigo, con un Erasmus en Luleå University of Technology
+      period: 2016–2018
+  certifications:
+    - name: "Microsoft Certified: Azure AI Engineer Associate"
+      period: "2024"
+    - name: "Microsoft Certified: Azure Administrator Associate"
+      period: "2024"
+    - name: "PMI Certified Associate in Project Management (CAPM)"
+      period: "2023"
+    - name: "DeepLearning.AI: 44 cursos de ingeniería de IA"
+      period: 2023–2026
+    - name: "LangChain Academy: LangGraph y LangSmith"
+      period: 2024–2026
+  languages:
+    - {name: Español y gallego, level: nativo}
+    - {name: Inglés, level: C2}
+    - {name: Francés, level: B2}
+    - {name: Neerlandés, level: A2}

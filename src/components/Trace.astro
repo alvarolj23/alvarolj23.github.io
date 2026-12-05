@@ -1,0 +1,208 @@
+---
+import { content, caseUrl, spanPeriod, toYear, type Lang } from '../lib/content';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const c = content(lang);
+
+const MIN = 2016;
+const MAX = Math.ceil(toYear('now') + 0.15);
+const years = Array.from({ length: MAX - MIN }, (_, i) => MIN + i);
+const pos = (ym: string) => ((toYear(ym) - MIN) / (MAX - MIN)) * 100;
+
+const groups: { name: string; spans: typeof c.spans }[] = [];
+for (const s of c.spans) {
+  let g = groups.find((x) => x.name === s.group);
+  if (!g) groups.push((g = { name: s.group, spans: [] }));
+  g.spans.push(s);
+}
+const skillName = Object.fromEntries(c.skills.production.map((s) => [s.id, s.name]));
+const count = (id: string) => c.spans.filter((s) => s.tags.includes(id)).length;
+const skills = c.skills.production.filter((s) => count(s.id) > 0);
+const initial = 'toyota-vlm';
+const es = lang === 'es';
+---
+
+<section class="section" id="career" aria-labelledby="career-title">
+  <div class="wrap">
+    <h2 id="career-title">{c.ui.trace_title}</h2>
+    <p class="lede">{c.ui.trace_intro}</p>
+
+    <div class="skills" id="skills">
+      <p class="skills__label">{c.ui.skills_production}</p>
+      <div class="skills__chips" role="group" aria-label={c.ui.skills_production}>
+        <button class="skill" type="button" data-skill="" aria-pressed="true">{c.ui.trace_all}</button>
+        {skills.map((s) => (
+          <button class="skill" type="button" data-skill={s.id} aria-pressed="false">
+            {s.name} <span class="skill__n mono">{count(s.id)}</span>
+          </button>
+        ))}
+      </div>
+      <p class="skills__more"><span>{c.ui.skills_lighter}:</span> {c.skills.lighter.join(', ')}</p>
+      <p class="skills__more"><span>{c.ui.skills_training}:</span> {c.skills.training.join(', ')}</p>
+    </div>
+
+    <div class="trace">
+      <div class="trace__scroll">
+        <div class="trace__chart" style={`--years:${years.length}`}>
+          <div class="trace__axis" aria-hidden="true">
+            <span class="trace__label"></span>
+            <span class="trace__ticks">
+              {years.map((y) => <span class="mono">{y}</span>)}
+            </span>
+          </div>
+          {groups.map((g) => (
+            <div class="trace__group" role="group" aria-label={g.name}>
+              <p class="trace__gname">{g.name}</p>
+              {g.spans.map((s) => (
+                <button
+                  class:list={['row', `row--${s.kind}`, { 'row--case': !!s.case }]}
+                  type="button"
+                  data-span-id={s.id}
+                  data-tags={s.tags.join(' ')}
+                  aria-pressed={s.id === initial ? 'true' : 'false'}
+                  aria-controls="trace-detail"
+                >
+                  <span class="trace__label row__name">{s.name}</span>
+                  <span class="row__track">
+                    <span class="row__bar" style={`left:${pos(s.start)}%;width:${Math.max(pos(s.end) - pos(s.start), 0.9)}%`}></span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <aside class="trace__detail" id="trace-detail" aria-live="polite">
+        {c.spans.map((s) => (
+          <article class="detail" data-detail={s.id} hidden={s.id !== initial}>
+            <p class="detail__period mono">{spanPeriod(lang, s)}</p>
+            <h3 class="detail__name">{s.name}</h3>
+            <p class="detail__org">{s.org}</p>
+            {s.detail && <p class="detail__text">{s.detail}</p>}
+            {s.tags.length > 0 && (
+              <ul class="detail__tags">
+                {s.tags.map((t) => <li class="chip">{skillName[t] ?? t}</li>)}
+              </ul>
+            )}
+            {s.case && <a class="btn btn--primary detail__link" href={caseUrl(lang, s.case)}>{c.ui.open_case}</a>}
+          </article>
+        ))}
+      </aside>
+    </div>
+    <p class="trace__legend">
+      <span class="lg lg--education"></span>{es ? 'estudios' : 'education'}
+      <span class="lg lg--engagement"></span>{es ? 'puestos y proyectos' : 'roles and engagements'}
+      <span class="lg lg--product"></span>{es ? 'productos propios' : 'own products'}
+    </p>
+  </div>
+</section>
+
+<script>
+  const root = document.querySelector<HTMLElement>('#career');
+  if (root) {
+    const rows = [...root.querySelectorAll<HTMLButtonElement>('[data-span-id]')];
+    const chips = [...root.querySelectorAll<HTMLButtonElement>('[data-skill]')];
+    const details = [...root.querySelectorAll<HTMLElement>('[data-detail]')];
+
+    const select = (id: string) => {
+      if (!details.some((d) => d.dataset.detail === id)) return;
+      rows.forEach((r) => r.setAttribute('aria-pressed', String(r.dataset.spanId === id)));
+      details.forEach((d) => (d.hidden = d.dataset.detail !== id));
+    };
+    const filter = (skill: string) => {
+      chips.forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.skill === skill)));
+      root.classList.toggle('is-filtered', !!skill);
+      rows.forEach((r) => r.classList.toggle('is-match', !!skill && (r.dataset.tags ?? '').split(' ').includes(skill)));
+      const first = rows.find((r) => r.classList.contains('is-match'));
+      if (first) select(first.dataset.spanId!);
+    };
+
+    rows.forEach((r) => r.addEventListener('click', () => select(r.dataset.spanId!)));
+    chips.forEach((c) => c.addEventListener('click', () => filter(c.dataset.skill ?? '')));
+
+    const fromUrl = new URLSearchParams(location.search).get('span');
+    if (fromUrl) select(fromUrl);
+  }
+</script>
+
+<style>
+  .skills { margin-top: 2rem; }
+  .skills__label { margin: 0 0 0.6rem; font-weight: 500; }
+  .skills__chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .skill {
+    display: inline-flex; align-items: center; gap: 0.4rem;
+    padding: 0.3rem 0.7rem; border-radius: 999px; border: 1px solid var(--line-2);
+    background: transparent; color: var(--muted); font-size: 0.8125rem; cursor: pointer;
+  }
+  .skill:hover { color: var(--fg); border-color: var(--fg); }
+  .skill[aria-pressed='true'] { background: var(--amber); border-color: var(--amber); color: #1a1206; }
+  .skill__n { font-size: 0.6875rem; opacity: 0.75; }
+  .skills__more { color: var(--muted); font-size: var(--step--1); margin: 0.9rem 0 0; }
+  .skills__more + .skills__more { margin-top: 0.25rem; }
+  .skills__more span { color: var(--fg); }
+
+  .trace { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: 2rem; margin-top: 2.5rem; align-items: start; }
+  @media (max-width: 980px) { .trace { grid-template-columns: 1fr; } }
+  .trace__scroll { overflow-x: auto; padding-bottom: 0.5rem; }
+  .trace__chart { min-width: 680px; --label: 15rem; }
+  .trace__label { width: var(--label); flex-shrink: 0; }
+  .trace__axis { display: flex; position: sticky; top: 0; }
+  .trace__ticks { flex: 1; display: grid; grid-template-columns: repeat(var(--years), 1fr); border-bottom: 1px solid var(--line); }
+  .trace__ticks span { font-size: 0.6875rem; color: var(--faint); padding: 0 0 0.35rem 0.25rem; border-left: 1px solid var(--line); }
+
+  .trace__group { position: relative; }
+  .trace__gname { margin: 1rem 0 0.25rem; font-size: 0.75rem; color: var(--amber); }
+
+  .row {
+    display: flex; align-items: center; width: 100%; padding: 0; border: 0; background: none;
+    text-align: left; cursor: pointer; min-height: 1.9rem; border-radius: 4px;
+  }
+  .row:hover { background: var(--bg-2); }
+  .row__name {
+    font-size: 0.8125rem; line-height: 1.3; color: var(--muted); padding: 0.3rem 0.75rem 0.3rem 0.4rem;
+  }
+  .row__track {
+    flex: 1; position: relative; align-self: stretch; min-height: 1.9rem;
+    background-image: linear-gradient(to right, var(--line) 1px, transparent 1px);
+    background-size: calc(100% / var(--years)) 100%;
+  }
+  .row__bar { position: absolute; top: calc(50% - 0.35rem); height: 0.7rem; border-radius: 2px; background: var(--line-2); transition: background-color 0.15s, opacity 0.15s; }
+  .row--education .row__bar { background: transparent; border: 1px solid var(--muted); }
+  .row--product .row__bar { background: var(--teal-dim); border: 1px solid var(--teal); }
+  .row--case .row__name::after { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--amber); margin-left: 0.45rem; vertical-align: middle; }
+  .row[aria-pressed='true'] { background: var(--bg-2); }
+  .row[aria-pressed='true'] .row__name { color: var(--fg); }
+  .row[aria-pressed='true'] .row__bar { background: var(--amber); border-color: var(--amber); }
+  .is-filtered .row:not(.is-match) { opacity: 0.32; }
+  .is-filtered .row.is-match .row__name { color: var(--fg); }
+  .is-filtered .row.is-match:not([aria-pressed='true']) .row__bar { background: var(--teal); border-color: var(--teal); }
+
+  .trace__detail {
+    position: sticky; top: 4.5rem;
+    background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px; padding: 1.25rem 1.25rem 1.4rem;
+  }
+  .detail__period { color: var(--amber); font-size: 0.75rem; margin: 0 0 0.4rem; }
+  .detail__name { font: 600 1.25rem / 1.2 var(--cond); }
+  .detail__org { color: var(--muted); font-size: var(--step--1); margin: 0.3rem 0 0.9rem; }
+  .detail__text { font-size: 0.9375rem; line-height: 1.55; }
+  .detail__tags { list-style: none; display: flex; flex-wrap: wrap; gap: 0.3rem; margin-bottom: 0.25rem; }
+  .detail__link { margin-top: 1rem; }
+
+  .trace__legend { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.5rem; margin: 1rem 0 0; color: var(--faint); font-size: 0.75rem; }
+  .lg { display: inline-block; width: 1.4rem; height: 0.6rem; border-radius: 2px; margin-left: 0.75rem; }
+  .lg:first-child { margin-left: 0; }
+  .lg--education { border: 1px solid var(--muted); }
+  .lg--engagement { background: var(--line-2); }
+  .lg--product { background: var(--teal-dim); border: 1px solid var(--teal); }
+  /* Phones: the name sits above its bar so the time axis gets the full width. */
+  @media (max-width: 640px) {
+    .trace__chart { min-width: 0; --label: 0px; }
+    .trace__axis .trace__label { display: none; }
+    .trace__ticks span { font-size: 0.625rem; padding-left: 2px; }
+    .row { flex-direction: column; align-items: stretch; }
+    .row__name { width: auto; padding: 0.4rem 0.2rem 0.15rem; }
+    .row__track { min-height: 1.1rem; }
+  }
+</style>

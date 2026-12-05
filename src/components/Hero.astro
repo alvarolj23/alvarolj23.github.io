@@ -1,0 +1,298 @@
+---
+import { content, caseUrl, type Lang } from '../lib/content';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const c = content(lang);
+const p = c.profile;
+
+// Schedule of the scripted run: route first, the four areas in parallel with a small stagger, then the critic.
+const spans = c.run.spans;
+const route = spans[0];
+const areas = spans.slice(1, -1);
+const critic = spans[spans.length - 1];
+type Timed = (typeof spans)[number] & { start: number; end: number; href?: string };
+const timed: Timed[] = [{ ...route, start: 0, end: route.ms }];
+areas.forEach((s, i) => {
+  const start = route.ms + i * 90;
+  timed.push({ ...s, start, end: start + s.ms, href: caseUrl(lang, s.id) });
+});
+const criticStart = Math.max(...timed.map((t) => t.end));
+timed.push({ ...critic, start: criticStart, end: criticStart + critic.ms });
+const total = Math.max(...timed.map((t) => t.end));
+const pct = (n: number) => `${((n / total) * 100).toFixed(2)}%`;
+
+// Graph geometry (viewBox 560 x 290).
+const NH = 40;
+const g = {
+  q: { x: 0, y: 125, w: 92 },
+  route: { x: 122, y: 125, w: 132 },
+  areas: areas.map((s, i) => ({ id: s.id, name: s.name, x: 292, y: 8 + i * 78, w: 160 })),
+  critic: { x: 482, y: 125, w: 78 },
+};
+const hEdge = (ax: number, ay: number, bx: number, by: number) => {
+  const mx = (ax + bx) / 2;
+  return `M${ax},${ay} C${mx},${ay} ${mx},${by} ${bx},${by}`;
+};
+const mid = (b: { y: number }) => b.y + NH / 2;
+const seconds = (ms: number) => `${(ms / 1000).toFixed(2)} s`;
+---
+
+<section class="hero">
+  <div class="wrap">
+    <h1 class="hero__name">{p.name}</h1>
+    <p class="hero__role"><span>{p.headline}.</span> {p.tagline}.</p>
+    <div class="hero__body">
+      <p class="hero__intro">{p.intro}</p>
+      <div class="hero__aside">
+        <p>{p.engagement}</p>
+        <p>{p.availability}</p>
+      </div>
+    </div>
+    <div class="hero__cta">
+      <a class="btn btn--primary" href={`mailto:${p.email}`}>{c.ui.email_me}</a>
+      <a class="btn" href={p.cv} download>{c.ui.download_cv}</a>
+      <a class="btn" href={p.linkedin}>LinkedIn</a>
+      <a class="btn" href={p.github}>GitHub</a>
+    </div>
+
+    <figure class="run" data-run data-total={total} aria-labelledby="run-caption">
+      <header class="run__head">
+        <span class="run__status mono" aria-hidden="true">
+          <span class="run__dot"></span>
+          <span data-run-clock>{seconds(total)}</span>
+        </span>
+        <span class="run__q mono">{c.ui.run_question}</span>
+        <button class="run__again" type="button" data-run-again>{c.ui.run_again}</button>
+      </header>
+
+      <div class="run__body">
+        <svg class="run__graph" viewBox="0 0 560 290" role="img" aria-label={c.ui.run_title}>
+          <g class="run__edges">
+            <path data-edge="route" d={hEdge(g.q.x + g.q.w, mid(g.q), g.route.x, mid(g.route))} />
+            {g.areas.map((a) => (
+              <path data-edge={a.id} d={hEdge(g.route.x + g.route.w, mid(g.route), a.x, mid(a))} />
+            ))}
+            {g.areas.map((a) => (
+              <path data-edge="critic" d={hEdge(a.x + a.w, mid(a), g.critic.x, mid(g.critic))} />
+            ))}
+          </g>
+          <g class="run__node is-done" data-node="q">
+            <rect x={g.q.x} y={g.q.y} width={g.q.w} height={NH} rx="6" />
+            <text x={g.q.x + g.q.w / 2} y={mid(g.q) + 4}>query</text>
+          </g>
+          <g class="run__node" data-node="route">
+            <rect x={g.route.x} y={g.route.y} width={g.route.w} height={NH} rx="6" />
+            <text x={g.route.x + g.route.w / 2} y={mid(g.route) + 4}>{route.name}</text>
+          </g>
+          {g.areas.map((a) => (
+            <g class="run__node" data-node={a.id}>
+              <rect x={a.x} y={a.y} width={a.w} height={NH} rx="6" />
+              <text x={a.x + a.w / 2} y={mid(a) + 4}>{a.name}</text>
+            </g>
+          ))}
+          <g class="run__node" data-node="critic">
+            <rect x={g.critic.x} y={g.critic.y} width={g.critic.w} height={NH} rx="6" />
+            <text x={g.critic.x + g.critic.w / 2} y={mid(g.critic) + 4}>{critic.name}</text>
+          </g>
+        </svg>
+
+        <ol class="run__spans">
+          {timed.map((t) => {
+            const Tag = t.href ? 'a' : 'div';
+            return (
+              <li class="span" data-span={t.id} data-start={t.start} data-end={t.end}>
+                <Tag class="span__row" href={t.href}>
+                  <span class="span__name mono">{t.name}</span>
+                  <span class="span__track">
+                    <span class="span__bar" style={`left:${pct(t.start)};width:${pct(t.end - t.start)}`}></span>
+                  </span>
+                  <span class="span__ms mono">{t.ms} ms</span>
+                </Tag>
+                <p class="span__out">{t.out}</p>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+
+      <figcaption class="run__foot" id="run-caption">
+        <p class="run__answer" data-run-answer>{c.run.answer}</p>
+        <p class="run__note">{c.ui.run_note}</p>
+      </figcaption>
+    </figure>
+  </div>
+</section>
+
+<script>
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  document.querySelectorAll<HTMLElement>('[data-run]').forEach((run) => {
+    const total = Number(run.dataset.total);
+    const spans = [...run.querySelectorAll<HTMLElement>('[data-span]')];
+    const clock = run.querySelector<HTMLElement>('[data-run-clock]')!;
+    const answer = run.querySelector<HTMLElement>('[data-run-answer]')!;
+    const fullAnswer = answer.textContent ?? '';
+    const edges = [...run.querySelectorAll<SVGPathElement>('[data-edge]')];
+    edges.forEach((e) => {
+      const len = e.getTotalLength();
+      e.style.strokeDasharray = `${len}`;
+      e.style.setProperty('--len', `${len}`);
+    });
+    const SPEED = 1.35; // stretch the schedule a little so the eye can follow it
+    let raf = 0;
+
+    const node = (id: string) => run.querySelector(`[data-node="${id}"]`);
+    const setState = (el: Element | null, state: 'idle' | 'active' | 'done') => {
+      el?.classList.toggle('is-active', state === 'active');
+      el?.classList.toggle('is-done', state === 'done');
+    };
+
+    function finish() {
+      run.classList.remove('is-running');
+      run.classList.add('is-done');
+      spans.forEach((s) => { setState(s, 'done'); setState(node(s.dataset.span!), 'done'); });
+      edges.forEach((e) => (e.style.strokeDashoffset = '0'));
+      clock.textContent = `${(total / 1000).toFixed(2)} s`;
+      answer.textContent = fullAnswer;
+    }
+
+    function play() {
+      cancelAnimationFrame(raf);
+      if (reduce.matches) return finish();
+      run.classList.remove('is-done');
+      run.classList.add('is-running');
+      spans.forEach((s) => { setState(s, 'idle'); setState(node(s.dataset.span!), 'idle'); });
+      edges.forEach((e) => (e.style.strokeDashoffset = e.style.getPropertyValue('--len')));
+      answer.style.minHeight = `${answer.offsetHeight}px`; // keep the layout still while the answer types
+      answer.textContent = '';
+      const t0 = performance.now();
+      const typeStart = total * SPEED;
+
+      const tick = (now: number) => {
+        const t = (now - t0) / SPEED;
+        clock.textContent = `${(Math.min(t, total) / 1000).toFixed(2)} s`;
+        for (const s of spans) {
+          const start = Number(s.dataset.start);
+          const end = Number(s.dataset.end);
+          const bar = s.querySelector<HTMLElement>('.span__bar')!;
+          const progress = Math.max(0, Math.min(1, (t - start) / (end - start)));
+          bar.style.transform = `scaleX(${progress})`;
+          const state = t >= end ? 'done' : t >= start ? 'active' : 'idle';
+          setState(s, state);
+          setState(node(s.dataset.span!), state);
+          if (t >= start) {
+            run.querySelectorAll<SVGPathElement>(`[data-edge="${s.dataset.span}"]`).forEach((e) => {
+              const len = Number(e.style.getPropertyValue('--len'));
+              const k = Math.min(1, (t - start) / 260);
+              e.style.strokeDashoffset = `${len * (1 - k)}`;
+            });
+          }
+        }
+        const typed = Math.floor((now - t0 - typeStart) / 18);
+        if (typed > 0) answer.textContent = fullAnswer.slice(0, typed);
+        if (typed >= fullAnswer.length) return finish();
+        raf = requestAnimationFrame(tick);
+      };
+      raf = requestAnimationFrame(tick);
+    }
+
+    run.querySelector('[data-run-again]')?.addEventListener('click', play);
+
+    // Start once, when the panel is on screen.
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) { io.disconnect(); play(); }
+    }, { threshold: 0.15 });
+    io.observe(run);
+  });
+</script>
+
+<style>
+  .hero { padding-block: clamp(2.5rem, 7vw, 5.5rem) clamp(3rem, 8vw, 6rem); }
+  .hero__name {
+    font: 700 clamp(3.1rem, 10.4vw, 8.6rem) / 0.9 var(--cond);
+    letter-spacing: -0.02em;
+    margin-left: -0.04em;
+  }
+  .hero__role { font-size: clamp(1.15rem, 2.2vw, 1.6rem); margin: 1.25rem 0 0; color: var(--muted); max-width: 40ch; line-height: 1.35; }
+  .hero__role span { color: var(--fg); }
+  .hero__body {
+    display: grid; grid-template-columns: minmax(0, 62ch) minmax(0, 1fr); gap: 1rem 4rem;
+    margin-top: 1.75rem; align-items: start;
+  }
+  .hero__intro { margin: 0; }
+  .hero__aside { color: var(--muted); font-size: var(--step--1); border-left: 1px solid var(--line-2); padding-left: 1.25rem; }
+  .hero__aside p { margin: 0 0 0.4rem; }
+  .hero__cta { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 2rem; }
+  @media (max-width: 860px) { .hero__body { grid-template-columns: 1fr; } }
+
+  /* The run panel: a trace viewer showing one scripted agent run. */
+  .run {
+    margin: clamp(2.5rem, 6vw, 4rem) 0 0;
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .run__head {
+    display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
+    padding: 0.75rem 1rem; border-bottom: 1px solid var(--line); font-size: 0.8125rem;
+  }
+  .run__status { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--muted); min-width: 6.5em; }
+  .run__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--teal); }
+  .run.is-running .run__dot { background: var(--amber); animation: blink 0.9s steps(2, start) infinite; }
+  @keyframes blink { to { opacity: 0.25; } }
+  .run__q { color: var(--fg); }
+  .run__again {
+    margin-left: auto; background: none; border: 1px solid var(--line-2); border-radius: 4px;
+    padding: 0.25rem 0.6rem; color: var(--muted); font-size: 0.8125rem; cursor: pointer;
+  }
+  .run__again:hover { color: var(--fg); border-color: var(--fg); }
+
+  .run__body {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 1.5rem 2.5rem;
+    padding: 1.5rem 1.25rem; align-items: center;
+    background-image: radial-gradient(var(--line) 1px, transparent 1px);
+    background-size: 18px 18px;
+  }
+  @media (max-width: 900px) { .run__body { grid-template-columns: 1fr; } .run__graph { max-width: 560px; } }
+  @media (max-width: 640px) { .run__graph { display: none; } .run__body { padding: 1rem 0.75rem; } }
+
+  .run__graph { width: 100%; height: auto; overflow: visible; }
+  .run__edges path { fill: none; stroke: var(--line-2); stroke-width: 1.5; }
+  .run.is-running .run__edges path, .run.is-done .run__edges path { stroke: var(--teal); stroke-opacity: 0.55; }
+  .run__node rect { fill: var(--bg); stroke: var(--line-2); stroke-width: 1.2; transition: stroke 0.2s, fill 0.2s; }
+  .run__node text { fill: var(--muted); font: 500 12px var(--mono); text-anchor: middle; transition: fill 0.2s; }
+  .run__node.is-active rect { stroke: var(--amber); fill: #2a2a1f; }
+  .run__node.is-active text { fill: var(--amber); }
+  .run__node.is-done rect { stroke: var(--teal); }
+  .run__node.is-done text { fill: var(--fg); }
+
+  .run__spans { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.35rem; }
+  .span__row {
+    display: grid; grid-template-columns: 9.5rem minmax(0, 1fr) 4.5rem; gap: 0.75rem; align-items: center;
+    text-decoration: none; padding: 0.15rem 0.35rem; border-radius: 4px;
+  }
+  a.span__row:hover { background: var(--bg-3); }
+  a.span__row:hover .span__name { color: var(--amber); }
+  .span__name { font-size: 0.8125rem; color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .span__track { position: relative; height: 10px; background: color-mix(in srgb, var(--line) 55%, transparent); border-radius: 2px; }
+  .span__bar {
+    position: absolute; top: 0; bottom: 0; border-radius: 2px; background: var(--teal);
+    transform-origin: left center;
+  }
+  .span.is-active .span__bar { background: var(--amber); }
+  .span__ms { font-size: 0.75rem; color: var(--faint); text-align: right; }
+  .span__out { margin: 0 0 0.35rem; padding-left: 0.35rem; font-size: 0.875rem; color: var(--muted); line-height: 1.45; }
+  @media (min-width: 640px) { .span__out { padding-left: calc(9.5rem + 1.1rem); } }
+
+  /* While the run plays, outputs appear only when their span finishes. */
+  .run.is-running .span:not(.is-done) .span__out { visibility: hidden; }
+  .run.is-running .span:not(.is-done):not(.is-active) .span__name { color: var(--faint); }
+
+  .run__foot { padding: 1rem 1.25rem 1.25rem; border-top: 1px solid var(--line); }
+  .run__answer { font-size: var(--step-1); margin: 0; min-height: 1.6em; }
+  .run.is-running .run__answer::after { content: ''; display: inline-block; width: 0.5ch; height: 1.1em; background: var(--amber); vertical-align: text-bottom; margin-left: 2px; }
+  .run__note { color: var(--faint); font-size: 0.8125rem; margin: 0.4rem 0 0; }
+  @media (max-width: 520px) { .span__row { grid-template-columns: 8rem minmax(0, 1fr); } .span__ms { display: none; } }
+</style>

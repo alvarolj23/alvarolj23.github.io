@@ -1,0 +1,20 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Hero from './Hero.astro';
+import WorkList from './WorkList.astro';
+import Trace from './Trace.astro';
+import Credentials from './Credentials.astro';
+import Contact from './Contact.astro';
+import { home, other, type Lang } from '../lib/content';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+---
+
+<Layout lang={lang} altPath={home(other(lang))}>
+  <Hero lang={lang} />
+  <WorkList lang={lang} />
+  <Trace lang={lang} />
+  <Credentials lang={lang} />
+  <Contact lang={lang} />
+</Layout>

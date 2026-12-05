@@ -1,0 +1,122 @@
+---
+import { layouts, edgePath, NODE_W, NODE_H } from '../lib/diagrams';
+import type { DiagramNode } from '../lib/content';
+
+interface Props { slug: string; nodes: DiagramNode[]; label: string; hint: string }
+const { slug, nodes, label, hint } = Astro.props;
+const layout = layouts[slug];
+const byId = Object.fromEntries(nodes.map((n) => [n.id, n]));
+
+/** Split a label into at most two lines of about 20 characters. */
+function lines(text: string): string[] {
+  if (text.length <= 20) return [text];
+  const words = text.split(' ');
+  let first = '';
+  while (words.length && (first + ' ' + words[0]).trim().length <= 20) first = (first + ' ' + words.shift()).trim();
+  return [first, words.join(' ')];
+}
+const first = nodes[0]?.id;
+---
+
+<div class="diagram" data-diagram>
+  <svg viewBox={`0 0 ${layout.width} ${layout.height}`} role="group" aria-label={label}>
+    <defs>
+      <marker id={`arrow-${slug}`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="currentColor" />
+      </marker>
+    </defs>
+    <g class="diagram__edges">
+      {layout.edges.map(([a, b, style]) => (
+        <path
+          d={edgePath(layout.nodes[a], layout.nodes[b])}
+          class:list={['edge', { 'edge--dashed': style === 'dashed' }]}
+          data-from={a}
+          data-to={b}
+          marker-end={`url(#arrow-${slug})`}
+        />
+      ))}
+    </g>
+    {Object.entries(layout.nodes).map(([id, box]) => {
+      const n = byId[id];
+      if (!n) return null;
+      const ls = lines(n.name);
+      return (
+        <g
+          class="node"
+          data-node={id}
+          tabindex="0"
+          role="button"
+          aria-pressed={id === first ? 'true' : 'false'}
+          aria-label={n.name}
+        >
+          {Array.from({ length: (box.stack ?? 1) - 1 }, (_, i) => (
+            <rect class="node__shadow" x={box.x + (box.stack! - 1 - i) * 5} y={box.y - (box.stack! - 1 - i) * 5} width={NODE_W} height={NODE_H} rx="6" />
+          ))}
+          <rect class="node__box" x={box.x} y={box.y} width={NODE_W} height={NODE_H} rx="6" />
+          <text x={box.x + NODE_W / 2} y={box.y + NODE_H / 2 + (ls.length === 1 ? 5 : -3)}>
+            {ls.map((l, i) => <tspan x={box.x + NODE_W / 2} dy={i === 0 ? 0 : 17}>{l}</tspan>)}
+          </text>
+        </g>
+      );
+    })}
+  </svg>
+  <div class="diagram__detail" aria-live="polite">
+    <p class="diagram__hint">{hint}</p>
+    {nodes.map((n) => (
+      <div data-node-detail={n.id} hidden={n.id !== first}>
+        <p class="diagram__name">{n.name}</p>
+        <p class="diagram__text">{n.detail}</p>
+      </div>
+    ))}
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-diagram]').forEach((root) => {
+    const nodes = [...root.querySelectorAll<SVGGElement>('[data-node]')];
+    const details = [...root.querySelectorAll<HTMLElement>('[data-node-detail]')];
+    const select = (id: string) => {
+      nodes.forEach((n) => n.setAttribute('aria-pressed', String(n.dataset.node === id)));
+      details.forEach((d) => (d.hidden = d.dataset.nodeDetail !== id));
+    };
+    nodes.forEach((n) => {
+      n.addEventListener('click', () => select(n.dataset.node!));
+      n.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(n.dataset.node!); }
+      });
+    });
+    // The replay on the same page lights up the node of the current step.
+    document.addEventListener('replay:step', (e) => {
+      const id = (e as CustomEvent<string | null>).detail;
+      const prev = root.querySelector('.node.is-active')?.getAttribute('data-node');
+      nodes.forEach((n) => n.classList.toggle('is-active', n.dataset.node === id));
+      root.querySelectorAll('.edge').forEach((edge) => {
+        const on = !!id && edge.getAttribute('data-to') === id && edge.getAttribute('data-from') === prev;
+        edge.classList.toggle('is-active', on);
+      });
+      if (id) select(id);
+    });
+  });
+</script>
+
+<style>
+  .diagram { display: grid; grid-template-columns: minmax(0, 1fr) 17rem; gap: 1.5rem 2rem; align-items: start; }
+  @media (max-width: 900px) { .diagram { grid-template-columns: 1fr; } }
+  svg { width: 100%; height: auto; overflow: visible; color: var(--line-2); }
+  .edge { fill: none; stroke: var(--line-2); stroke-width: 1.5; transition: stroke 0.2s; }
+  .edge--dashed { stroke-dasharray: 5 5; }
+  .edge.is-active { stroke: var(--amber); color: var(--amber); }
+  .node { cursor: pointer; outline: none; }
+  .node__box { fill: var(--bg-2); stroke: var(--line-2); stroke-width: 1.3; transition: stroke 0.2s, fill 0.2s; }
+  .node__shadow { fill: var(--bg); stroke: var(--line-2); stroke-width: 1; }
+  .node text { fill: var(--fg); font: 500 13.5px var(--sans); text-anchor: middle; pointer-events: none; }
+  .node:hover .node__box { stroke: var(--fg); }
+  .node:focus-visible .node__box { stroke: var(--amber); stroke-width: 2.2; }
+  .node[aria-pressed='true'] .node__box { stroke: var(--teal); fill: var(--bg-3); }
+  .node.is-active .node__box { stroke: var(--amber); fill: #2a2a1f; stroke-width: 2; }
+  .node.is-active text { fill: var(--amber); }
+  .diagram__detail { border-left: 1px solid var(--line-2); padding-left: 1.25rem; min-height: 8rem; }
+  .diagram__hint { color: var(--faint); font-size: 0.8125rem; margin: 0 0 0.75rem; }
+  .diagram__name { font-weight: 600; margin: 0 0 0.35rem; }
+  .diagram__text { color: var(--muted); font-size: 0.9375rem; margin: 0; }
+</style>

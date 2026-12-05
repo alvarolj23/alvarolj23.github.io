@@ -1,0 +1,99 @@
+---
+import type { DiagramNode, ReplayStep } from '../lib/content';
+
+interface Props {
+  prompt: string;
+  steps: ReplayStep[];
+  nodes: DiagramNode[];
+  labels: { play: string; step: string; reset: string; note: string; idle: string };
+}
+const { prompt, steps, nodes, labels } = Astro.props;
+const name = Object.fromEntries(nodes.map((n) => [n.id, n.name]));
+---
+
+<div class="replay" data-replay>
+  <div class="replay__bar">
+    <p class="replay__prompt mono">{prompt}</p>
+    <div class="replay__controls">
+      <button class="btn btn--primary" type="button" data-replay-play>{labels.play}</button>
+      <button class="btn" type="button" data-replay-step>{labels.step}</button>
+      <button class="btn" type="button" data-replay-reset>{labels.reset}</button>
+    </div>
+  </div>
+  <p class="replay__idle" data-replay-idle hidden>{labels.idle}</p>
+  <ol class="replay__steps" aria-live="polite">
+    {steps.map((s, i) => (
+      <li class="step" data-step={i} data-agent={s.agent}>
+        <span class="step__agent">{name[s.agent] ?? s.agent}</span>
+        <span class="step__text mono">{s.text}</span>
+      </li>
+    ))}
+  </ol>
+  <p class="replay__note">{labels.note}</p>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-replay]').forEach((root) => {
+    const steps = [...root.querySelectorAll<HTMLElement>('[data-step]')];
+    const play = root.querySelector<HTMLButtonElement>('[data-replay-play]')!;
+    const next = root.querySelector<HTMLButtonElement>('[data-replay-step]')!;
+    const idle = root.querySelector<HTMLElement>('[data-replay-idle]')!;
+    let idx = -1;
+    let timer = 0;
+    root.classList.add('is-ready');
+
+    const show = () => {
+      steps.forEach((s, i) => {
+        s.classList.toggle('is-shown', i <= idx);
+        s.classList.toggle('is-current', i === idx);
+      });
+      const agent = idx >= 0 ? steps[idx].dataset.agent ?? null : null;
+      document.dispatchEvent(new CustomEvent('replay:step', { detail: agent }));
+      next.disabled = idx >= steps.length - 1;
+      idle.hidden = idx >= 0;
+    };
+    const stop = () => { clearInterval(timer); timer = 0; };
+    const advance = () => {
+      if (idx >= steps.length - 1) return stop();
+      idx += 1;
+      show();
+    };
+
+    play.addEventListener('click', () => {
+      stop();
+      if (idx >= steps.length - 1) idx = -1;
+      advance();
+      timer = window.setInterval(advance, 1400);
+    });
+    next.addEventListener('click', () => { stop(); advance(); });
+    root.querySelector('[data-replay-reset]')!.addEventListener('click', () => { stop(); idx = -1; show(); });
+    show();
+  });
+</script>
+
+<style>
+  .replay { background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .replay__bar {
+    display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; align-items: center;
+    padding: 1rem 1.1rem; border-bottom: 1px solid var(--line);
+  }
+  .replay__prompt { margin: 0; font-size: 0.875rem; color: var(--fg); max-width: 60ch; }
+  .replay__controls { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  .replay__controls .btn { padding: 0.45rem 0.85rem; }
+  .replay__controls .btn:disabled { opacity: 0.4; cursor: default; }
+  .replay__steps { list-style: none; padding: 0.6rem 0.4rem; margin: 0; }
+  .replay__steps:empty, .replay.is-ready .replay__steps:not(:has(.is-shown)) { display: none; }
+  .replay__idle { margin: 0; padding: 1.4rem 1.1rem; color: var(--muted); font-size: 0.875rem; }
+  .step {
+    display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 0.25rem 1rem;
+    padding: 0.55rem 0.7rem; border-radius: 6px;
+  }
+  @media (max-width: 640px) { .step { grid-template-columns: 1fr; } }
+  .step__agent { font-size: 0.8125rem; color: var(--teal); }
+  .step__text { font-size: 0.8125rem; color: var(--muted); line-height: 1.55; }
+  .replay.is-ready .step:not(.is-shown) { display: none; }
+  .step.is-current { background: var(--bg-3); }
+  .step.is-current .step__agent { color: var(--amber); }
+  .step.is-current .step__text { color: var(--fg); }
+  .replay__note { margin: 0; padding: 0.7rem 1.1rem; border-top: 1px solid var(--line); color: var(--faint); font-size: 0.8125rem; }
+</style>

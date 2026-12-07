@@ -61,7 +61,7 @@ profile:
   name: Álvaro María Diz
   headline: Senior AI engineer
   tagline: Agentic AI, LLMs, RAG and multi-agent systems
-  intro: "I design and build LLM and agent systems in Python, from the first workshop with the business team to the Azure deployment. Seven years of applied AI for automotive, chemicals and pharma, and industrial clients, and a few products of my own."
+  intro: "I build Python systems that use LLMs to search documents, analyse data and coordinate agents. My recent work includes routing coding tasks across Claude Code, Codex and Antigravity, sharing project context and checking changes in isolated Git worktrees. I also run Qwen locally for experiments."
   engagement: "Freelance, B2B through my own Spanish company."
   availability: "Remote: can start immediately. Hybrid or onsite in Spain: 2 months' notice."
   location: Spain

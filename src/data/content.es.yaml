@@ -60,7 +60,7 @@ profile:
   name: Álvaro María Diz
   headline: Ingeniero de IA sénior
   tagline: IA agéntica, LLM, RAG y sistemas multiagente
-  intro: "Diseño y construyo sistemas con LLM y agentes en Python, desde el primer taller con negocio hasta el despliegue en Azure. Siete años de IA aplicada para clientes de automoción, química y farmacia, e industria, y algunos productos propios."
+  intro: "Desarrollo sistemas en Python que usan modelos de lenguaje para buscar en documentos, analizar datos y coordinar agentes. En mis proyectos recientes distribuyo tareas de programación entre Claude Code, Codex y Antigravity, comparto contexto y verifico cambios en entornos de Git aislados. También experimento con Qwen en local."
   engagement: "Freelance, B2B a través de mi propia sociedad española."
   availability: "En remoto: puedo empezar ya. Híbrido o presencial en España: 2 meses de preaviso."
   location: España

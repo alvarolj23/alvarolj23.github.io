@@ -78,19 +78,19 @@ run:
     - id: toyota-vlm
       name: vision_on_device
       ms: 1350
-      out: "VLM en cabina para Toyota. F1 de entidades de 0,70 a 0,92 en el hardware del coche."
+      out: "Seguimiento en directo, VLM en fotogramas seleccionados y despliegue en GPU y NPU."
     - id: toyota-dealership
       name: analytics_agents
       ms: 1180
-      out: "Asistente de concesionarios para Toyota. Sistema multiagente de 59k líneas con 8 adaptadores de benchmark."
+      out: "Análisis y gráficos bajo demanda a partir de ventas y notas de concesionarios."
     - id: azelis-formulation
       name: document_agents
       ms: 1020
-      out: "Agente de formulación de Azelis. En producción en 38 países."
+      out: "Dos agentes de Azelis en producción con apoyo de Microsoft: formulación y cuestionarios."
     - id: coach
       name: own_products
       ms: 760
-      out: "Plataforma de coaching con 10 usuarios activos y unos 1,9k tests."
+      out: "Un coach en Telegram y una plataforma de análisis de carteras con un copiloto MCP."
     - id: critic
       name: critic
       ms: 380
@@ -101,11 +101,12 @@ cases:
   - slug: toyota-vlm
     client: Toyota Motor Europe
     period: Mar 2026 – actualidad
-    title: Modelo visión-lenguaje embarcado para la cabina del coche
+    title: "Inferencia de vídeo en tiempo real en GPU y NPU"
     role: Responsable de la línea de visión-lenguaje y edge en un equipo de I+D de 3 personas
-    summary: "Un pipeline sin entrenamiento que permite a un VLM que corre en el coche reconocer a cada ocupante y sus pertenencias, y activar acciones en el vehículo."
+    summary: "La detección y el seguimiento mantienen el estado de la escena. Un VLM embarcado interpreta fotogramas seleccionados cuando hace falta."
     problem: "Un asistente del coche debería saber quién va en la cabina y qué ha traído, sin reentrenar un modelo para cada persona nueva y dentro de la memoria del hardware del vehículo. El vídeo de la cabina es privado, así que aquí solo puedo enseñar la arquitectura y los números."
     built:
+      - "Construí un pipeline en directo con seguimiento tipo ByteTrack, embeddings de objetos y caras por pista de seguimiento, y un VLM que analiza momentos seleccionados."
       - "Hice el benchmark de 37 variantes de VLM, INT4 y bf16, en un clúster GPU con Slurm para elegir el tamaño del modelo y la cuantización."
       - "Construí el pipeline de reconocimiento sin entrenamiento: detección y segmentación (YOLO, SAM) junto con el VLM."
       - "Puse en marcha servicios edge en FastAPI con streaming y los conecté con un agente de memoria en la nube (Neo4j GraphRAG, Azure OpenAI) que construyó un compañero."
@@ -139,69 +140,58 @@ cases:
     stack: [PyTorch, Transformers, InternVL, Qwen-VL, SAM, YOLO, DINOv2, FastAPI, Neo4j, Azure OpenAI, React, TypeScript, Docker, Slurm]
     diagram:
       - id: camera
-        name: Cámara de cabina
-        detail: "Imágenes de la cámara interior. No salen del coche."
+        name: "Vídeo en directo"
+        detail: "Los fotogramas llegan al servicio edge con marcas de tiempo."
       - id: perception
-        name: Detección y segmentación
-        detail: "YOLO encuentra a las personas y SAM separa los objetos que tienen alrededor."
-      - id: refs
-        name: Personas y objetos conocidos
-        detail: "Personas y objetos registrados, guardados en el dispositivo. Añadir a alguien no requiere entrenar."
+        name: "Detectar"
+        detail: "Un detector localiza personas y objetos. Comparé modelos en GPU y detectores cuantizados en la NPU."
+      - id: track
+        name: "Seguir"
+        detail: "La asociación tipo ByteTrack enlaza detecciones entre fotogramas. Los recortes seleccionados alimentan los embeddings por track."
+      - id: select
+        name: "Elegir fotogramas"
+        detail: "La escena activa una petición aparte con fotogramas seleccionados. El seguimiento continúa mientras responde el VLM."
       - id: vlm
-        name: VLM embarcado
-        detail: "Un modelo de 8B en INT4 compara la escena con lo registrado y dice a quién y qué ve."
+        name: "Interpretar con VLM"
+        detail: "Un VLM compacto interpreta el contexto de los fotogramas elegidos y devuelve el resultado al estado de la escena."
       - id: edge
-        name: Servicio edge
-        detail: "FastAPI con streaming. Corre en el hardware del coche y después se portó a la NPU a 4 bits."
+        name: "Estado de escena"
+        detail: "El servicio mantiene los tracks e incorpora la respuesta del VLM cuando llega."
       - id: actions
-        name: Acciones en el coche
-        detail: "La persona y los objetos reconocidos activan la acción configurada para ellos."
-      - id: memory
-        name: Agente de memoria en la nube
-        detail: "Neo4j GraphRAG y Azure OpenAI guardan la memoria a largo plazo. Yo hice la integración y un compañero el agente."
+        name: "Eventos estructurados"
+        detail: "La lógica posterior recibe eventos con identificadores de track y marcas de tiempo."
     replay:
-      prompt: "Imagen de la cámara trasera (ejemplo)"
+      prompt: "Nueva persona y bolso (ejemplo)"
       steps:
         - agent: camera
-          text: "Imagen de los asientos traseros."
+          text: "Los fotogramas llegan al servicio edge con marcas de tiempo."
         - agent: perception
-          text: "2 personas y 3 objetos encontrados."
-        - agent: refs
-          text: "4 personas y 6 objetos conocidos registrados en este coche."
+          text: "Un detector localiza personas y objetos. Comparé modelos en GPU y detectores cuantizados en la NPU."
+        - agent: track
+          text: "La asociación tipo ByteTrack enlaza detecciones entre fotogramas. Los recortes seleccionados alimentan los embeddings por track."
+        - agent: select
+          text: "La escena activa una petición aparte con fotogramas seleccionados. El seguimiento continúa mientras responde el VLM."
         - agent: vlm
-          text: "En el asiento 2 va el pasajero B. La bolsa del portátil del asiento 3 es del pasajero B."
+          text: "Un VLM compacto interpreta el contexto de los fotogramas elegidos y devuelve el resultado al estado de la escena."
         - agent: edge
-          text: "Resultado enviado en 8,3 s con un pico de 8,2 GB de VRAM."
+          text: "El servicio mantiene los tracks e incorpora la respuesta del VLM cuando llega."
         - agent: actions
-          text: "Se activa la regla del pasajero B (regla de ejemplo)."
+          text: "La lógica posterior recibe eventos con identificadores de track y marcas de tiempo."
 
   - slug: toyota-dealership
     client: Toyota Motor Europe
     period: Ago 2025 – Feb 2026
-    title: Asistente analítico multiagente para las ventas de concesionarios
-    role: Ingeniero principal, 97 % de los commits
+    title: Análisis de ventas bajo demanda para concesionarios
+    role: Ingeniero principal
     summary: "El usuario de negocio pregunta en lenguaje natural. Los agentes planifican el análisis, consultan tablas y notas de reuniones, dibujan el gráfico y escriben la respuesta."
-    problem: "El conocimiento de ventas de los concesionarios estaba en dos sitios: tablas estructuradas y notas de texto libre de las reuniones comerciales. Una pregunta solía necesitar las dos cosas y un gráfico. Recibí un prototipo de 4k líneas y lo convertí en un sistema que el equipo de negocio pudiera usar."
+    problem: "El conocimiento de ventas de los concesionarios estaba en dos sitios: tablas estructuradas y notas de texto libre de las reuniones comerciales. Una pregunta solía necesitar las dos cosas y un gráfico."
     built:
-      - "Reconstruí el prototipo hasta un sistema multiagente de unas 59k líneas en LangGraph, con el 97 % de los commits."
       - "Un planner escribe el plan de análisis, el usuario puede aclararlo o aprobarlo, y un executor lo ejecuta y replanifica."
       - "Recuperación híbrida: text-to-SQL sobre DuckDB y búsqueda vectorial y de texto completo en LanceDB, fusionadas con reciprocal rank fusion."
       - "Agentes para generar código pandas, gráficos Plotly revisados por un crítico multimodal y la síntesis final."
-      - "Un entorno de evaluación con 8 adaptadores de benchmark (InsightBench entre ellos), un golden set de 46 consultas y LLM-as-judge. Entregué la v1.0 con Docker y trazas en LangSmith."
-    metrics:
-      - label: Tamaño del código
-        before: 4
-        after: 59
-        unit: k líneas
-        better: up
-        note: "Prototipo heredado y reconstruido"
-    facts:
-      - value: "97 %"
-        label: de los commits
-      - value: "8"
-        label: adaptadores de benchmark
-      - value: "46"
-        label: consultas en el golden set
+      - "Entregué el flujo con Docker, evaluación y trazas en LangSmith."
+    metrics: []
+    facts: []
     stack: [LangGraph, LangChain, Azure OpenAI, LanceDB, DuckDB, pandas, Plotly, Gradio, LangSmith, Docker]
     diagram:
       - id: question
@@ -250,10 +240,11 @@ cases:
     client: Azelis
     period: Jun 2024 – May 2025
     title: Agente de formulación para cuidado personal y alimentación
-    role: Desarrollador principal en Dexmach, 88 de 133 commits, versiones en producción de la v1.0 a la v1.3.0
+    role: Desarrollador principal en Dexmach (grupo Cegeka)
     summary: "Recibe una formulación en texto o en foto, busca cada ingrediente en el catálogo de Azelis y comprueba la coincidencia con su ficha técnica. En producción para cuidado personal en 38 países y alimentación en 25."
     problem: "Una formulación llega como texto o como foto de un documento. Alguien tiene que buscar cada ingrediente en un catálogo enorme y comprobar cada coincidencia con la ficha técnica del producto, país por país."
     built:
+      - "Lo desarrollamos en colaboración con Microsoft, con financiación de sus programas de IA durante mi etapa en Dexmach. Microsoft lo presentó junto al asistente de cuestionarios en su evento anual de Benelux."
       - "Un flujo en LangGraph: un router con salida estructurada, extracción de ingredientes con GPT-4o visión para las fotos, herramientas de búsqueda en el catálogo sobre Azure AI Search y la revisión de fichas técnicas en paralelo."
       - "El usuario elige el modelo: GPT-4o, o1, o3-mini o DeepSeek a través de Azure AI Foundry."
       - "Documentos de SharePoint leídos con Document Intelligence e indexados en AI Search con una Azure Function en contenedor."
@@ -261,11 +252,9 @@ cases:
     metrics: []
     facts:
       - value: "38"
-        label: países en cuidado personal
+        label: países configurados para cuidado personal
       - value: "25"
-        label: países en alimentación
-      - value: "4"
-        label: modelos a elegir
+        label: países configurados para alimentación
     stack: [LangGraph, LangChain, Azure OpenAI, Azure AI Foundry, Azure AI Search, Document Intelligence, Azure Functions, Cosmos DB, Microsoft Graph, SharePoint, Bicep, Azure DevOps]
     diagram:
       - id: input
@@ -303,26 +292,59 @@ cases:
         - agent: answer
           text: "5 productos propuestos con enlace a su ficha. 1 enviado a revisión."
 
+  - slug: azelis-questionnaire
+    client: Azelis
+    period: "Oct 2024 – Jun 2025"
+    title: "Asistente de cuestionarios de Azelis"
+    role: "Desarrollador en Dexmach (grupo Cegeka)"
+    summary: "Prepara respuestas a cuestionarios a partir de documentos técnicos y devuelve las respuestas revisadas en el Excel original."
+    problem: "Cada pregunta obligaba a buscar en documentos técnicos y trasladar la respuesta al Excel del cliente. La documentación depende del producto y del país."
+    built:
+      - "Construí un flujo en LangGraph con búsquedas en Azure AI Search filtradas por producto y país."
+      - "Añadí revisión humana antes de escribir en el Excel. El flujo conserva listas desplegables y celdas combinadas."
+      - "Lo desarrollamos en colaboración con Microsoft, con financiación de sus programas de IA, y lo llevamos a producción. Microsoft lo presentó junto al agente de formulación en su evento anual de Benelux."
+    metrics: []
+    facts: []
+    stack: [LangGraph, Azure AI Search, Python, Excel]
+    diagram:
+      - id: excel
+        name: "Excel del cliente"
+        detail: "El cliente envía un cuestionario de producto en Excel."
+      - id: lookup
+        name: "Buscar evidencia"
+        detail: "Busca documentos técnicos del producto y país seleccionados."
+      - id: review
+        name: "Revisión humana"
+        detail: "Una persona comprueba las respuestas propuestas y resuelve las dudas."
+      - id: return
+        name: "Devolver el Excel"
+        detail: "Escribe las respuestas aprobadas en el Excel original."
+    replay:
+      prompt: "Cuestionario de producto (ejemplo)"
+      steps:
+        - agent: excel
+          text: "El cliente envía un cuestionario de producto en Excel."
+        - agent: lookup
+          text: "Busca documentos técnicos del producto y país seleccionados."
+        - agent: review
+          text: "Una persona comprueba las respuestas propuestas y resuelve las dudas."
+        - agent: return
+          text: "Escribe las respuestas aprobadas en el Excel original."
+
   - slug: coach
     client: Producto propio
     period: 2026 – actualidad
     title: Plataforma de coaching multiagente en Telegram
-    role: La construí y la opero, 10 usuarios activos
+    role: Construí y opero la plataforma
     summary: "Un coach en Telegram. Un router manda cada mensaje a uno de cuatro especialistas en LangGraph, un crítico revisa la respuesta y la memoria a largo plazo solo se guarda cuando el usuario la aprueba."
     problem: "La gente ya registra sus entrenos en Hevy y sus planes en Notion y Google Calendar. El coach trabaja con esos datos desde un chat de Telegram, así que tiene que leer y escribir en otras apps sin romper nada y con el coste a la vista."
     built:
       - "Un router LLM delante de cuatro especialistas ReAct en LangGraph (entrenamiento, nutrición, estado y seguimiento), cada uno con su presupuesto de herramientas, y después una puerta de crítica y una síntesis."
       - "Herramientas MCP para Notion, Hevy y Google Calendar. Entrada por voz, foto y videonota."
       - "Memoria a largo plazo que solo se escribe cuando el usuario la aprueba, y controles sobre los planes y sobre lo que se escribe en sus apps."
-      - "Unos 1,9k tests offline, CI/CD a Azure Container Apps con 6 jobs programados y el coste de LangSmith conciliado con la factura de Azure con menos de 0,05 € al día de diferencia."
+      - "Despliegue en Azure Container Apps y coste de LangSmith conciliado con la factura de Azure con menos de 0,05 € al día de diferencia."
     metrics: []
-    facts:
-      - value: "10"
-        label: usuarios activos
-      - value: "1,9k"
-        label: tests offline
-      - value: "0,05 €"
-        label: diferencia diaria entre coste trazado y facturado
+    facts: []
     stack: [LangGraph, MCP, Azure OpenAI, Telegram, Azure Container Apps, GitHub Actions, LangSmith, Python]
     diagram:
       - id: message
@@ -453,6 +475,8 @@ spans:
     kind: engagement
     detail: "Agente en LangGraph en producción que responde los cuestionarios de producto de los clientes a partir de documentos filtrados por producto y país, se detiene para revisión humana y escribe las respuestas en el Excel del cliente."
     tags: [langgraph, rag, azure-ai-search, azure-openai, human-in-the-loop, python]
+    case: azelis-questionnaire
+
   - id: azelis-document-ai
     group: Dexmach (grupo Cegeka)
     name: IA documental y recuperación para Azelis
@@ -480,7 +504,7 @@ spans:
     end: 2026-02
     kind: engagement
     case: toyota-dealership
-    detail: "Reconstruí un prototipo de 4k líneas hasta un sistema multiagente de 59k líneas con recuperación híbrida, un crítico de gráficos y un entorno de evaluación."
+    detail: "Análisis y gráficos bajo demanda a partir de ventas y notas de concesionarios."
     tags: [langgraph, rag, text-to-sql, azure-openai, evaluation, langsmith, human-in-the-loop, python, docker]
   - id: manufacturer-document-ai
     group: INGPROYETAROUSA (sociedad propia)
@@ -529,7 +553,7 @@ spans:
     kind: product
     case: coach
     period: 2026 – actualidad
-    detail: "Router, cuatro especialistas en LangGraph, puerta de crítica y memoria con aprobación. 10 usuarios activos y unos 1,9k tests offline."
+    detail: "Router, cuatro especialistas en LangGraph, puerta de crítica y memoria con aprobación."
     tags: [langgraph, mcp, azure-openai, langsmith, evaluation, container-apps, python]
   - id: portfolio-analytics
     group: Productos propios
@@ -539,7 +563,7 @@ spans:
     end: now
     kind: product
     period: 2026 – actualidad
-    detail: "Producto full-stack con un copiloto de 25 herramientas que también se expone como servidor MCP. Enrutado entre modelos baratos y potentes, y cada modelo nuevo se prueba antes con una parte del tráfico. Cuesta unos 18 € al mes en Azure y tiene 1,5k tests."
+    detail: "Producto full-stack con un copiloto de 25 herramientas que también se expone como servidor MCP. Enrutado entre modelos baratos y potentes, y cada modelo nuevo se prueba antes con una parte del tráfico. Permite consultar posiciones y métricas de cartera desde el chat."
     tags: [mcp, fastapi, typescript, postgresql, langsmith, container-apps, python]
   - id: job-market-agent
     group: Productos propios

@@ -24,13 +24,13 @@ const c = content(lang);
               <p class="case__summary">{k.summary}</p>
               <a class="btn case__link" href={href} aria-label={`${c.ui.open_case}: ${k.title}`}>{c.ui.open_case}</a>
             </div>
-            <div class="case__visual">
+            {(k.metrics.length > 1 || k.facts.length > 0) && <div class="case__visual">
               {k.metrics.length > 1 ? (
                 <MetricBars lang={lang} metrics={k.metrics.slice(0, 2)} compact />
               ) : (
-                <Facts facts={k.facts} />
+                k.facts.length > 0 && <Facts facts={k.facts} />
               )}
-            </div>
+            </div>}
           </li>
         );
       })}

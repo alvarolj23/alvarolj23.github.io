@@ -14,7 +14,19 @@ const { lang } = Astro.props;
 <Layout lang={lang} altPath={home(other(lang))}>
   <Hero lang={lang} />
   <WorkList lang={lang} />
+  <section class="section" aria-labelledby="current-work">
+    <div class="wrap current">
+      <h2 id="current-work">{lang === 'en' ? 'Currently building' : 'En desarrollo'}</h2>
+      <p>{lang === 'en'
+        ? 'I’m prototyping managed agents with LangChain and exploring how they could handle longer tasks in an in-car assistant. I also run a local harness that routes coding work across Claude Code, Codex and Antigravity, shares project context and checks changes in isolated Git worktrees.'
+        : 'Estoy prototipando agentes gestionados con LangChain y explorando su uso para tareas largas en un asistente en el coche. También uso un entorno local que reparte tareas de programación entre Claude Code, Codex y Antigravity, comparte contexto y comprueba cambios en worktrees aislados.'}</p>
+    </div>
+  </section>
   <Trace lang={lang} />
   <Credentials lang={lang} />
   <Contact lang={lang} />
 </Layout>
+
+<style>
+  .current p { max-width: 68ch; margin-top: 1rem; color: var(--muted); }
+</style>

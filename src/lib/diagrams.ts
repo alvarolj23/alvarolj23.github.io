@@ -11,25 +11,37 @@ export const NODE_W = 170;
 export const NODE_H = 54;
 
 export const layouts: Record<string, Layout> = {
-  'toyota-vlm': {
+  'azelis-questionnaire': {
     width: 780,
-    height: 335,
+    height: 85,
     nodes: {
-      camera: { x: 10, y: 140 },
-      perception: { x: 205, y: 140 },
-      vlm: { x: 400, y: 140 },
-      refs: { x: 400, y: 15 },
-      edge: { x: 595, y: 140 },
-      actions: { x: 595, y: 265 },
-      memory: { x: 595, y: 15 },
+      excel: { x: 10, y: 14 },
+      lookup: { x: 205, y: 14 },
+      review: { x: 400, y: 14 },
+      return: { x: 595, y: 14 },
+    },
+    edges: [['excel', 'lookup'], ['lookup', 'review'], ['review', 'return']],
+  },
+  'toyota-vlm': {
+    width: 975,
+    height: 245,
+    nodes: {
+      camera: { x: 10, y: 30 },
+      perception: { x: 205, y: 30 },
+      track: { x: 400, y: 30 },
+      edge: { x: 595, y: 30 },
+      actions: { x: 790, y: 30 },
+      select: { x: 400, y: 150 },
+      vlm: { x: 595, y: 150 },
     },
     edges: [
       ['camera', 'perception'],
-      ['perception', 'vlm'],
-      ['refs', 'vlm', 'dashed'],
-      ['vlm', 'edge'],
+      ['perception', 'track'],
+      ['track', 'edge'],
       ['edge', 'actions'],
-      ['edge', 'memory', 'dashed'],
+      ['track', 'select', 'dashed'],
+      ['select', 'vlm', 'dashed'],
+      ['vlm', 'edge', 'dashed'],
     ],
   },
   'toyota-dealership': {
